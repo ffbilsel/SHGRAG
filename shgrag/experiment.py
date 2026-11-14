@@ -111,7 +111,8 @@ def _pm(agg: dict, key: str, pct: bool = True) -> str:
     return f"{100 * m:.1f} ± {100 * s:.1f}" if pct else f"{m:.1f} ± {s:.1f}"
 
 
-PAIRS = [("text", "graph"), ("text", "text_deps"), ("text_deps", "graph"), ("graph_noaffects", "graph"), ("text", "symbolic")]
+PAIRS = [("text", "graph"), ("text", "text_deps"), ("text_deps", "graph"), ("graph_noaffects", "graph"), ("text", "symbolic"),
+         ("graph_noaffects_nodesc", "graph_nodesc"), ("graph_nodesc", "graph")]
 
 
 def tables_markdown(summary: dict, records: list[dict], meta: dict) -> str:

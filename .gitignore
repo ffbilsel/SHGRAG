@@ -19,6 +19,9 @@ results/*
 !results/repair_stress/
 !results/repair_prepilot/
 !results/second_review/
+!results/test_nodesc/
+!results/test_nodesc_errata/
+!results/edge_perturbations/
 # original source documents (kept local)
 tmp/
 # contains private correspondence; keep local unless the repo is private

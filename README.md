@@ -36,6 +36,9 @@ shgrag/
   simulate.py          minute-step execution simulator of rules + effects (used to verify repairs)
   repair.py            repair-verify loop: structured edit -> approval -> apply to copy -> verify -> retry
   annotation.py        stratified expert rubric sheets, scoring, Cohen's kappa, optional LLM-judge pilot
+  stress.py            held-out condition variants for verified repairs (data/repair/intent_variants.yaml)
+  perturb.py           edge-perturbation case studies (data/ablation/edge_perturbations.yaml)
+  second_review.py     blind second-annotator packet, agreement and disagreement resolution
   provenance.py        source checking of adapted rules, dev/test leakage report
   freeze.py            test-set manifest (content hash + prompt fingerprint)
   visualize.py         graph drawings and result plots
@@ -88,6 +91,19 @@ python -m shgrag scan-report results/scan_dev --adjudicate       # list unmatche
 # repair-verify loop (interactive approval; --yes approves automatically)
 python -m shgrag repair --backend claude_code --runs 3 --yes --out results/repair
 
+# held-out condition variants for verified repairs (no LLM): does the repair keep each rule's purpose elsewhere?
+python -m shgrag repair-stress results/repair --out results/repair_stress --sheet results/annotation/rubric_dev_repair_variants.csv
+
+# test-split ablation with dependency hints removed from device descriptions
+python -m shgrag --data data/test_scenarios run --backend claude_code --conditions text text_deps graph graph_noaffects graph_nodesc graph_noaffects_nodesc symbolic symbolic_noaffects --out results/test_nodesc
+# one missing / one wrong AFFECTS edge on selected cases
+python -m shgrag perturb --backend claude_code --out results/edge_perturbations
+
+# blind second-annotator review of disputed labels and hard clean cases
+python -m shgrag review-packet                                   # packet.md + answers.csv for the annotator, key.json private
+python -m shgrag review-compare results/second_review filled_answers.csv
+python -m shgrag review-summary results/second_review
+
 # expert rubric (direction, steps, timing, assumptions, outcome; repair applicability/function/safety)
 python -m shgrag rubric-sheet results/main --out results/annotation/rubric_dev.csv --repairs results/repair
 python -m shgrag rubric-score results/annotation/rubric_dev.csv
@@ -106,6 +122,7 @@ pytest                                                 # tests (no network)
 | `graph` (system B) | retrieved subgraph: rules, devices/states/rooms, AFFECTS edges and causal chains |
 | `graph_noaffects` (ablation) | the same subgraph built **without** AFFECTS/dependency edges |
 | `symbolic` (reference) | no LLM; a deterministic pairwise checker over the full graph |
+| `graph_nodesc`, `graph_noaffects_nodesc` | `graph` / `graph_noaffects` with dependency hints removed from device and variable descriptions (`data/ablation/neutral_descriptions.yaml`); makes the ablation informative on the test split |
 
 - **Controlled settings.** All LLM conditions share the model (`claude-opus-5-5` by default), effort level, system prompt and output schema. Claude Opus 5.5 does not accept a `temperature` parameter, so the remaining sampling variation is measured with repeat runs instead. `--temperature` is passed through for models that accept it.
 - **Repeatability.** Each run index is an independent, cached sample. The report gives mean ± std across runs, run-to-run agreement, and the cases whose verdict flips between runs.
