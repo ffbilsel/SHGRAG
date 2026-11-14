@@ -18,6 +18,7 @@ results/*
 !results/annotation/
 !results/repair_stress/
 !results/repair_prepilot/
+!results/second_review/
 # original source documents (kept local)
 tmp/
 # contains private correspondence; keep local unless the repo is private

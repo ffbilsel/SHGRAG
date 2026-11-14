@@ -213,6 +213,38 @@ def cmd_repair_stress(args) -> None:
     print((out / "stress_results.md").read_text()[:3000])
 
 
+def cmd_review_packet(args) -> None:
+    import yaml
+
+    from .second_review import _load_records, select_items, write_packet
+
+    dev = load_scenarios(args.dev_data)
+    test = load_scenarios(args.test_data)
+    errata = {e["case"]: e for e in yaml.safe_load(open(Path(args.test_data) / "errata.yaml"))}
+    adj = []
+    for d in args.scan:
+        adj += json.loads((Path(d) / "scan_adjudication.json").read_text())
+    items = select_items(dev, test, _load_records(Path(args.dev_results)), _load_records(Path(args.test_results)),
+                         errata, adj, n_controls=args.controls)
+    write_packet(items, dev + test, Path(args.out))
+    reasons = Counter(r.split(":")[0] for it in items for r in it["reasons"])
+    print(f"{len(items)} items ({dict(reasons)}) -> {args.out}/packet.md, answers.csv (annotator) and key.json (keep private)")
+
+
+def cmd_review_compare(args) -> None:
+    from .second_review import compare, summarize
+
+    res = compare(Path(args.dir) / "key.json", Path(args.answers), Path(args.dir), use_errata=not args.frozen)
+    print(json.dumps(res, indent=1))
+    print(summarize(Path(args.dir)))
+
+
+def cmd_review_summary(args) -> None:
+    from .second_review import summarize
+
+    print(summarize(Path(args.dir)))
+
+
 def cmd_rubric_sheet(args) -> None:
     from .annotation import build_repair_sheet, build_sheet
     from .experiment import load_records
@@ -354,6 +386,24 @@ def main(argv: list[str] | None = None) -> None:
     rst.add_argument("--title", default="Repair stress test: held-out condition variants")
     rst.add_argument("--source", help="label of the repair run in the report")
     rst.set_defaults(fn=cmd_repair_stress)
+
+    rv = sub.add_parser("review-packet", help="blind second-annotator packet: disputed labels + hard clean cases")
+    rv.add_argument("--dev-data", default=str(DEFAULT_DATA_DIR))
+    rv.add_argument("--test-data", default=str(DEFAULT_DATA_DIR.parent / "test_scenarios"))
+    rv.add_argument("--dev-results", default="results/main")
+    rv.add_argument("--test-results", default="results/test")
+    rv.add_argument("--scan", nargs="+", default=["results/scan_dev", "results/scan_test"])
+    rv.add_argument("--controls", type=int, default=10)
+    rv.add_argument("--out", default="results/second_review")
+    rv.set_defaults(fn=cmd_review_packet)
+    rvc = sub.add_parser("review-compare", help="score a filled answers.csv against the key; write disagreements.csv")
+    rvc.add_argument("dir")
+    rvc.add_argument("answers")
+    rvc.add_argument("--frozen", action="store_true", help="compare with the frozen test labels instead of the errata")
+    rvc.set_defaults(fn=cmd_review_compare)
+    rvs = sub.add_parser("review-summary", help="summarise the resolved disagreements.csv for the report")
+    rvs.add_argument("dir")
+    rvs.set_defaults(fn=cmd_review_summary)
 
     rs = sub.add_parser("rubric-sheet", help="stratified expert rubric sheet (explanations, optionally repairs)")
     rs.add_argument("results")
