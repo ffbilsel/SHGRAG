@@ -7,6 +7,7 @@
   python -m shgrag report results/main
   python -m shgrag scan --out results/scan_dev          (whole-home scan)
   python -m shgrag repair --yes --out results/repair    (repair-verify loop)
+  python -m shgrag repair-stress results/repair         (held-out condition variants, no LLM)
   python -m shgrag rubric-sheet results/main --out results/annotation/rubric_dev.csv
   python -m shgrag --data data/test_scenarios check-sources
   (score-annotations: legacy 0/1 sheet, superseded by the rubric)
@@ -190,6 +191,28 @@ def cmd_repair_report(args) -> None:
     print((out / "repair_results.md").read_text())
 
 
+def cmd_repair_stress(args) -> None:
+    from .repair import load_specs
+    from .stress import (DEFAULT_VARIANTS, load_variants, load_witnesses, sanity_check_variants, stress_repairs,
+                         write_stress_report, write_stress_sheet)
+
+    scenarios = load_scenarios(args.data, errata=args.errata)
+    vpath = Path(args.variants) if args.variants else DEFAULT_VARIANTS
+    specs, variants = load_specs(), load_variants(vpath)
+    problems = sanity_check_variants(scenarios, specs, variants, load_witnesses(vpath))
+    if problems:
+        sys.exit("variant specs fail on the original rules:\n" + "\n".join(problems))
+    src = Path(args.results)
+    rows = [json.loads(x) for x in open(src / "repair_results.jsonl")]
+    recs = stress_repairs(rows, scenarios, specs, variants)
+    out = Path(args.out or src)
+    write_stress_report(recs, out, args.title, args.source or str(src), load_witnesses(vpath))
+    if args.sheet:
+        n = len(write_stress_sheet(recs, scenarios, Path(args.sheet), args.source or str(src)))
+        print(f"{n} repairs with failing variants -> {args.sheet}")
+    print((out / "stress_results.md").read_text()[:3000])
+
+
 def cmd_rubric_sheet(args) -> None:
     from .annotation import build_repair_sheet, build_sheet
     from .experiment import load_records
@@ -322,6 +345,15 @@ def main(argv: list[str] | None = None) -> None:
     rpr = sub.add_parser("repair-report", help="re-write repair_results.md from repair_results.jsonl")
     rpr.add_argument("results")
     rpr.set_defaults(fn=cmd_repair_report)
+
+    rst = sub.add_parser("repair-stress", help="re-check verified repairs against held-out condition variants (no LLM)")
+    rst.add_argument("results", help="results dir of a repair run (repair_results.jsonl)")
+    rst.add_argument("--variants", help="variant file (default data/repair/intent_variants.yaml)")
+    rst.add_argument("--out", help="output dir (default: the results dir)")
+    rst.add_argument("--sheet", help="also write an expert sheet of the repairs that fail a variant")
+    rst.add_argument("--title", default="Repair stress test: held-out condition variants")
+    rst.add_argument("--source", help="label of the repair run in the report")
+    rst.set_defaults(fn=cmd_repair_stress)
 
     rs = sub.add_parser("rubric-sheet", help="stratified expert rubric sheet (explanations, optionally repairs)")
     rs.add_argument("results")

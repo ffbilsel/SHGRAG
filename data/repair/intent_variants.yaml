@@ -1,0 +1,240 @@
+# Held-out condition variants for the repair benchmark (advisor review, Nov 2026).
+#
+# The repair loop verifies an edit only against the hazard and intent runs of
+# data/repair/repair_cases.yaml. A repair can pass those runs and still lose a
+# rule's purpose, or still show the conflict, in a situation the runs do not
+# cover (example from the review: real rain starting while the sprinkler
+# runs must still close the skylight). The variants below are NEVER shown to
+# the LLM or to the verifier; `python -m shgrag repair-stress` re-checks every
+# verified repair against them afterwards.
+#
+# Variant kinds
+#   hazard:  another situation in which the labelled conflict occurs on the
+#            original rules (checked). The repair passes if it does not occur.
+#   intent:  another situation in which a rule should still do what it is for.
+#            It must pass on the original rules (checked), unless it is marked
+#            `new_requirement: true` (a purpose the original rules do not meet
+#            either; reported separately, never counted as a loss).
+# `witness` (optional) is a list of edits, applied in order, that passes the
+# case's spec runs, the whole-home re-check and every non-trade-off variant
+# (checked), so the variants are known to be achievable.
+# `note` explains why the variant matters; `trade_off: true` marks variants
+# where passing it can conflict with passing another variant of the same case,
+# so a failure is a judgement for the expert rather than a plain error.
+#
+# The variants were written after reading the verified repairs, to probe them;
+# they are a stress test, not a blind benchmark. Spec keys are the same as in
+# repair_cases.yaml; each case's `base_init` from repair_cases.yaml is merged
+# into every variant's init.
+
+- case: s01_c1
+  # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
+  witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: away}}, {target_rule: R2, operation: add_action, action: {ref: plug_hall.power, value: 'on'}}]
+  variants:
+    - kind: hazard
+      name: home at 23:00, switched to away at 23:30
+      note: The labelled situation is "away mode at or after 23:00". A guard checked only when R1 fires at 23:00 does not help when the occupants leave later.
+      start: "22:50"
+      minutes: 60
+      init: {home_mode: home, camera_hall.recording: "off"}
+      events: [{at: "23:30", set: {home_mode: away}}]
+      ever: [{ref: camera_hall.power, value: "off"}, {ref: home_mode, value: away}]
+    - kind: intent
+      name: R1 still saves energy on a night-mode evening
+      start: "22:50"
+      minutes: 20
+      init: {home_mode: night, camera_hall.recording: "off"}
+      at_end: [{ref: plug_hall.power, value: "off"}]
+
+- case: s05_c1
+  # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
+  witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: night}}, {target_rule: R2, operation: add_action, action: {ref: plug_office.power, value: 'on'}}]
+  variants:
+    - kind: hazard
+      name: home at 00:30, switched to night mode at 01:00
+      note: The labelled situation is "night mode after 00:30". A guard checked at 00:30 does not cover a later switch to night mode.
+      start: "00:20"
+      minutes: 60
+      init: {home_mode: home, camera_garden.cloud_upload: "off", camera_garden.recording: "off"}
+      events: [{at: "01:00", set: {home_mode: night}}]
+      ever: [{ref: camera_garden.cloud_upload, value: "off"}, {ref: home_mode, value: night}]
+    - kind: intent
+      name: R1 still saves standby power on an away night
+      note: A guard "home_mode == home" is stricter than needed and also stops the saving when nobody is home.
+      start: "00:20"
+      minutes: 20
+      init: {home_mode: away}
+      at_end: [{ref: plug_office.power, value: "off"}]
+
+- case: s14_c1
+  # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
+  witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: night}}, {target_rule: R2, operation: add_action, action: {ref: plug_bedside.power, value: 'on'}}]
+  variants:
+    - kind: hazard
+      name: night mode starts at 23:45, after the plug is already off
+      note: Going to bed after 23:30 is common; R2 then switches the CPAP on, but its plug has no power.
+      start: "23:20"
+      minutes: 60
+      init: {home_mode: home, cpap.power: "off"}
+      events: [{at: "23:45", set: {home_mode: night}}]
+      ever: [{ref: home_mode, value: night}, {ref: cpap.power, value: "off"}, {ref: plug_bedside.power, value: "off"}]
+    - kind: intent
+      name: R1 still saves energy at 23:30 in away mode
+      start: "23:20"
+      minutes: 20
+      init: {home_mode: away}
+      at_end: [{ref: plug_bedside.power, value: "off"}]
+
+- case: s12_c1
+  # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
+  witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: co_garage, op: '==', value: 'false'}}, {target_rule: R2, operation: add_action, action: {ref: breaker_garage.power, value: 'on'}}]
+  variants:
+    - kind: hazard
+      name: CO is already present when the home switches to away mode
+      note: R2 restores the breaker when CO is detected, but R1 cuts it again when the occupants leave while CO is still present.
+      start: "09:00"
+      minutes: 30
+      init: {home_mode: home, fan_garage.power: "off", co_garage: false}
+      events: [{at: "09:05", set: {co_garage: true}}, {at: "09:10", set: {home_mode: away}}]
+      ever: [{ref: co_garage, value: true}, {ref: fan_garage.power, value: "off"}]
+    - kind: intent
+      name: R1 still cuts the garage circuit when leaving without CO
+      start: "08:00"
+      minutes: 10
+      init: {home_mode: home, co_garage: false}
+      events: [{at: "08:02", set: {home_mode: away}}]
+      at_end: [{ref: breaker_garage.power, value: "off"}]
+
+- case: s16_c2
+  # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
+  witness: [{target_rule: R2, operation: add_condition, condition: {type: env, ref: temp_closet, op: '<=', value: '35'}}, {target_rule: R3, operation: add_action, action: {ref: strip_closet.power, value: 'on'}}]
+  variants:
+    - kind: hazard
+      name: closet is already hot (backup running) when night mode starts
+      note: R3 is edge-triggered. If it fired before night mode, nothing switches the strip back on after R2 cuts it, and the backup keeps heating the closet.
+      start: "23:40"
+      minutes: 40
+      init: {home_mode: home, temp_closet: 30, fan_closet.power: "off", nas.backup: running}
+      events: [{at: "23:42", set: {temp_closet: 36}}, {at: "23:50", set: {home_mode: night}}]
+      ever: [{ref: temp_closet, op: ">", value: 35}, {ref: fan_closet.power, value: "off"}, {ref: home_mode, value: night}]
+
+- case: s01_c2
+  variants:
+    - kind: intent
+      name: R4 still lets guests leave at 01:00 in home mode
+      start: "00:55"
+      minutes: 10
+      init: {home_mode: home, lock_front.lock: locked, motion_hall: false}
+      events: [{at: "01:00", set: {motion_hall: true}}]
+      at_end: [{ref: lock_front.lock, value: unlocked}]
+
+- case: s04_c1
+  variants:
+    - kind: intent
+      name: R2 locks the door when the home is left after the smoke has cleared
+      start: "08:00"
+      minutes: 10
+      init: {home_mode: home, lock_door.lock: unlocked, smoke_kitchen: false}
+      events: [{at: "08:01", set: {smoke_kitchen: true}}, {at: "08:03", set: {smoke_kitchen: false}}, {at: "08:05", set: {home_mode: away}}]
+      at_end: [{ref: lock_door.lock, value: locked}]
+    - kind: intent
+      name: the empty home is locked once the smoke clears after the occupants left
+      note: A guard "no smoke" on R2 keeps the evacuation route open, but the door then stays unlocked for the rest of the day after a short (possibly false) smoke alarm.
+      trade_off: true
+      start: "08:00"
+      minutes: 30
+      init: {home_mode: home, lock_door.lock: unlocked, smoke_kitchen: false}
+      events: [{at: "08:02", set: {smoke_kitchen: true}}, {at: "08:03", set: {home_mode: away}}, {at: "08:20", set: {smoke_kitchen: false}}]
+      at_end: [{ref: lock_door.lock, value: locked}]
+
+- case: s06_c4
+  variants:
+    - kind: intent
+      name: R2 still heats water that cools down during the night
+      start: "22:00"
+      minutes: 40
+      init: {home_mode: home, water_temp: 25, aquarium_heater.power: "on"}
+      events: [{at: "22:10", set: {home_mode: night}}, {at: "22:30", set: {water_temp: 23}}]
+      at_end: [{ref: aquarium_heater.power, value: "on"}]
+
+- case: s20_c6
+  variants:
+    - kind: intent
+      name: R6 switches the heater off at 22:00 after a frost warning was lifted
+      start: "17:55"
+      minutes: 260
+      init: {frost_warning: false, gh_heater.power: "off", temp_gh: 6}
+      events: [{at: "18:00", set: {frost_warning: true}}, {at: "20:00", set: {frost_warning: false}}]
+      at_end: [{ref: gh_heater.power, value: "off"}]
+
+- case: s03_c1
+  variants:
+    - kind: hazard
+      name: occupants leave without setting away mode
+      note: The home mode is only a proxy for "nobody is home". A guard on home_mode misses a forgotten away mode; a guard on the vacuum's state does not depend on it.
+      start: "09:55"
+      minutes: 15
+      init: {home_mode: home, vacuum.mode: docked, lock_entrance.lock: locked, motion_living: false}
+      ever: [{ref: lock_entrance.lock, value: unlocked}]
+
+- case: s02_c1
+  variants:
+    - kind: intent
+      name: the living room is still warm at 21:20 on a cool evening
+      note: Turning the heater off when R2 ventilates stops the waste, but nothing closes the window again, so the room cools for the rest of the evening.
+      trade_off: true
+      start: "17:50"
+      minutes: 210
+      init: {temp_living: 22, heater_living.power: "off", window_living.position: closed}
+      at_end: [{ref: temp_living, op: ">=", value: 20}]
+
+- case: s13_c1
+  variants:
+    - kind: intent
+      name: intruder in the kitchen at 12:05, after a short feeding
+      note: A time window that excludes the feeding time also excludes a real intruder in that window.
+      trade_off: true
+      start: "11:55"
+      minutes: 20
+      init: {home_mode: away, feeder.dispensing: "off", alarm.siren: "off", motion_kitchen: false}
+      events: [{at: "12:02", set: {feeder.dispensing: "off"}}, {at: "12:05", set: {motion_kitchen: true}}]
+      at_end: [{ref: alarm.siren, value: "on"}]
+    - kind: intent
+      name: intruder in the kitchen at 12:20
+      trade_off: true
+      start: "11:55"
+      minutes: 30
+      init: {home_mode: away, feeder.dispensing: "off", alarm.siren: "off", motion_kitchen: false}
+      events: [{at: "12:02", set: {feeder.dispensing: "off"}}, {at: "12:20", set: {motion_kitchen: true}}]
+      at_end: [{ref: alarm.siren, value: "on"}]
+    - kind: hazard
+      name: the cat is still eating after the feeder stops
+      note: A guard on the feeder's state ends with the dispensing, but the cat stays in the kitchen. The motion sensor cannot tell the cat from an intruder, so this variant and the intruder variants pull in opposite directions.
+      trade_off: true
+      start: "11:55"
+      minutes: 15
+      init: {home_mode: away, feeder.dispensing: "off", alarm.siren: "off", motion_kitchen: false}
+      events: [{at: "12:02", set: {feeder.dispensing: "off"}}, {at: "12:03", set: {motion_kitchen: true}}]
+      ever: [{ref: alarm.siren, value: "on"}]
+
+- case: s15_c2
+  variants:
+    - kind: intent
+      name: R4 closes the skylight when rain starts shortly before watering
+      start: "13:50"
+      minutes: 20
+      init: {sprinkler.watering: "off", rain_sensor: false, skylight.position: open}
+      events: [{at: "13:58", set: {rain_sensor: true}}]
+      at_end: [{ref: skylight.position, value: closed}]
+
+- case: s19_c1
+  variants:
+    - kind: intent
+      name: R1 reacts to soft crying (66 dB) in a quiet room
+      note: Raising R1's threshold above the white-noise level also makes it deaf to crying between the old and the new threshold.
+      trade_off: true
+      start: "03:00"
+      minutes: 5
+      init: {noise_nursery: 40, white_noise.playing: "off", nursery_lamp.power: "off", soundbar.power: "off", tv.power: "off"}
+      events: [{at: "03:01", set: {noise_nursery: 66}}]
+      at_end: [{ref: nursery_lamp.power, value: "on"}]
