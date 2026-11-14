@@ -150,3 +150,21 @@ def test_cluster_bootstrap_resamples_homes():
     d = out["differences"]["b-a"]["accuracy"]
     assert d["lo"] <= d["value"] <= d["hi"] and d["value"] == pytest.approx(0.5)
     assert paired_case_table(recs, "a", "b") == dict(both_correct=9, only_a=0, only_b=9, both_wrong=0)
+
+
+def test_neutral_descriptions_name_no_other_device_or_variable():
+    from shgrag.loader import TEST_DATA_DIR, load_scenarios, neutral_overrides, neutralize
+
+    ov = neutral_overrides()
+    assert ov
+    for s in load_scenarios(TEST_DATA_DIR):
+        n = neutralize(s, ov)
+        ids = [d.id for d in s.devices] + [e.id for e in s.environment]
+        texts = {d.id: d.description for d in n.devices} | {e.id: e.description for e in n.environment}
+        for own in ov.get(s.id, {}).get("devices", {}) | ov.get(s.id, {}).get("environment", {}):
+            text = texts[own].lower()
+            for other in ids:
+                if other != own:
+                    assert other.replace("_", " ") not in text and other not in text, (s.id, own, other)
+        # the frozen scenario objects are not modified
+        assert [d.description for d in s.devices] == [d.description for d in load_scenarios(TEST_DATA_DIR)[[x.id for x in load_scenarios(TEST_DATA_DIR)].index(s.id)].devices]

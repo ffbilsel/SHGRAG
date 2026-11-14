@@ -245,6 +245,19 @@ def cmd_review_summary(args) -> None:
     print(summarize(Path(args.dir)))
 
 
+def cmd_perturb(args) -> None:
+    from .loader import TEST_DATA_DIR
+    from .perturb import DEFAULT_PERTURBATIONS, load_perturbations, run_perturbations
+
+    scenarios = load_scenarios(args.data) + load_scenarios(TEST_DATA_DIR)
+    perts = load_perturbations(Path(args.spec) if args.spec else DEFAULT_PERTURBATIONS)
+    if args.ids:
+        perts = [p for p in perts if p["id"] in set(args.ids)]
+    llm = _llm_from_args(args) if any(not c.startswith("symbolic") for c in args.conditions) else None
+    run_perturbations(scenarios, perts, args.conditions, args.runs, Path(args.out), llm, workers=args.workers)
+    print((Path(args.out) / "perturbation_results.md").read_text()[:3000])
+
+
 def cmd_rubric_sheet(args) -> None:
     from .annotation import build_repair_sheet, build_sheet
     from .experiment import load_records
@@ -329,7 +342,8 @@ def main(argv: list[str] | None = None) -> None:
 
     run = sub.add_parser("run", help="run the experiment")
     run.add_argument("--conditions", nargs="+", default=["text", "graph", "graph_noaffects", "symbolic"],
-                     choices=["text", "text_deps", "graph", "graph_noaffects", "symbolic", "symbolic_noaffects"])
+                     choices=["text", "text_deps", "graph", "graph_noaffects", "graph_nodesc", "graph_noaffects_nodesc",
+                              "symbolic", "symbolic_noaffects"])
     run.add_argument("--runs", type=int, default=3)
     run.add_argument("--out", default="results/main")
     run.add_argument("--workers", type=int, default=8)
@@ -404,6 +418,16 @@ def main(argv: list[str] | None = None) -> None:
     rvs = sub.add_parser("review-summary", help="summarise the resolved disagreements.csv for the report")
     rvs.add_argument("dir")
     rvs.set_defaults(fn=cmd_review_summary)
+
+    pt = sub.add_parser("perturb", help="edge-perturbation case studies (one missing / one wrong AFFECTS edge)")
+    pt.add_argument("--conditions", nargs="+", default=["symbolic", "graph", "text_deps"],
+                    choices=["symbolic", "graph", "text_deps", "graph_noaffects"])
+    pt.add_argument("--runs", type=int, default=3)
+    pt.add_argument("--spec", help="perturbation file (default data/ablation/edge_perturbations.yaml)")
+    pt.add_argument("--ids", nargs="+", help="only these perturbation ids")
+    pt.add_argument("--out", default="results/edge_perturbations")
+    llm_args(pt)
+    pt.set_defaults(fn=cmd_perturb)
 
     rs = sub.add_parser("rubric-sheet", help="stratified expert rubric sheet (explanations, optionally repairs)")
     rs.add_argument("results")

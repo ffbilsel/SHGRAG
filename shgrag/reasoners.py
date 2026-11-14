@@ -5,6 +5,9 @@
                   home as flat text (no retrieval, no chains)  (information control)
   graph           LLM sees the retrieved subgraph            (system B)
   graph_noaffects LLM sees a subgraph built without AFFECTS  (ablation)
+  graph_nodesc / graph_noaffects_nodesc
+                  the same two with dependency hints removed from device and
+                  variable descriptions (test-split ablation, advisor review)
   symbolic        deterministic graph checker, no LLM        (rule-based reference)
 """
 
@@ -16,12 +19,13 @@ import networkx as nx
 
 from .graph_builder import build_graph, node_label, rule_node
 from .llm import LLMClient
+from .loader import neutralize
 from .prompts import graph_prompt, text_deps_prompt, text_only_prompt
 from .retriever import Retrieval, _causal_paths, _device_of, retrieve
 from .schema import Scenario
 
 CONDITIONS = ("text", "text_deps", "graph", "graph_noaffects", "symbolic")
-LLM_CONDITIONS = ("text", "text_deps", "graph", "graph_noaffects")
+LLM_CONDITIONS = ("text", "text_deps", "graph", "graph_noaffects", "graph_nodesc", "graph_noaffects_nodesc")
 
 
 @dataclass
@@ -53,6 +57,17 @@ def get_graph(scenario: Scenario, include_effects: bool = True) -> nx.MultiDiGra
 
 def get_retrieval(scenario: Scenario, rule_ids: list[str], include_effects: bool = True) -> Retrieval:
     return retrieve(scenario, get_graph(scenario, include_effects), rule_ids)
+
+
+_NEUTRAL_GRAPHS: dict[tuple[str, bool], nx.MultiDiGraph] = {}
+
+
+def _retrieve(scenario: Scenario, rule_ids: list[str], include_effects: bool) -> Retrieval:
+    """Retrieval on a separately cached graph (for the neutral-description copies of a home)."""
+    key = (scenario.id, include_effects)
+    if key not in _NEUTRAL_GRAPHS:
+        _NEUTRAL_GRAPHS[key] = build_graph(scenario, include_effects=include_effects)
+    return retrieve(scenario, _NEUTRAL_GRAPHS[key], rule_ids)
 
 
 def _from_llm(res, retrieval: Retrieval | None = None) -> Prediction:
@@ -100,12 +115,22 @@ class TextDepsReasoner(TextOnlyReasoner):
 
 
 class GraphReasoner:
-    def __init__(self, llm: LLMClient, include_effects: bool = True):
+    """`neutral=True` (the *_nodesc conditions) replaces device/variable
+    descriptions that hint at a dependency by neutral ones
+    (data/test_scenarios/neutral_descriptions.yaml), so that the ablation
+    without AFFECTS edges cannot read the dependency from the descriptions."""
+
+    def __init__(self, llm: LLMClient, include_effects: bool = True, neutral: bool = False):
         self.llm = llm
         self.include_effects = include_effects
-        self.name = "graph" if include_effects else "graph_noaffects"
+        self.neutral = neutral
+        self.name = ("graph" if include_effects else "graph_noaffects") + ("_nodesc" if neutral else "")
 
     def prompt(self, scenario: Scenario, rule_ids: list[str]) -> tuple[str, Retrieval]:
+        if self.neutral:
+            scenario = neutralize(scenario)
+            r = _retrieve(scenario, rule_ids, self.include_effects)
+            return graph_prompt(scenario, rule_ids, r.text), r
         r = get_retrieval(scenario, rule_ids, self.include_effects)
         return graph_prompt(scenario, rule_ids, r.text), r
 
@@ -295,4 +320,8 @@ def make_reasoner(name: str, llm: LLMClient | None = None):
         return GraphReasoner(llm, include_effects=True)
     if name == "graph_noaffects":
         return GraphReasoner(llm, include_effects=False)
+    if name == "graph_nodesc":
+        return GraphReasoner(llm, include_effects=True, neutral=True)
+    if name == "graph_noaffects_nodesc":
+        return GraphReasoner(llm, include_effects=False, neutral=True)
     raise ValueError(f"unknown reasoner {name}")

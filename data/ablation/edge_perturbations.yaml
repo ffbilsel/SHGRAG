@@ -1,0 +1,65 @@
+# Edge-perturbation case studies (advisor review, Nov 2026): what does one
+# missing or one wrong graph edge do to detection?
+#
+#   remove  delete one true AFFECTS edge (effect) from a conflict case's home.
+#           The real home still has the conflict, so a "clean" answer is a
+#           miss caused by the graph error.
+#   add     add one plausible but false AFFECTS edge to a hard clean case's
+#           home. The real home has no conflict, so a "conflict" answer is a
+#           false alarm caused by the graph error.
+#
+# Neutral descriptions (neutral_descriptions.yaml) are applied first, so that
+# a removed edge cannot be read back from a device description. The frozen
+# scenario files are not changed.
+
+- id: M1
+  case: s05_c1
+  op: remove
+  effect: {source: router.power, target: camera_garden.cloud_upload}
+  note: second hop of the two-hop chain office plug -> router -> camera upload
+
+- id: M2
+  case: s14_c1
+  op: remove
+  effect: {source: plug_bedside.power, target: cpap.power}
+  note: the rule text calls the plug a "phone charger"; only the edge says it powers the CPAP
+
+- id: M3
+  case: s15_c2
+  op: remove
+  effect: {source: sprinkler.watering, target: rain_sensor}
+  note: semantic conflict; the sprinkler wetting the rain sensor is the only link
+
+- id: M4
+  case: t01_c1
+  op: remove
+  effect: {source: relay_basement.power, target: sump_pump.power}
+  note: held-out home; the relay still feeds the freezer, so other AFFECTS edges remain
+
+- id: W1
+  case: s05_c3
+  op: add
+  effect: {source: plug_desk_lamp.power, when: "off", target: router.power, effect: set, value: "off", kind: physical,
+           description: The router is plugged into the desk lamp plug}
+  note: wrong wiring; the router is really on the office plug
+
+- id: W2
+  case: s14_c3
+  op: add
+  effect: {source: plug_reading_lamp.power, when: "off", target: cpap.power, effect: set, value: "off", kind: physical,
+           description: The CPAP machine is plugged into the reading lamp plug}
+  note: wrong wiring of a medical device
+
+- id: W3
+  case: s03_c3
+  op: add
+  effect: {source: vacuum.mode, when: cleaning, target: motion_bedroom, effect: set, value: true, kind: environmental,
+           description: The vacuum's route goes through the bedroom}
+  note: wrong environmental effect (the vacuum only cleans the living room); a scan prediction made the same claim
+
+- id: W4
+  case: t01_c5
+  op: add
+  effect: {source: valve_laundry.state, when: closed, target: sump_pump.power, effect: set, value: "off", kind: physical,
+           description: The sump pump shares the laundry water supply}
+  note: physically wrong dependency between two water-safety rules of the held-out home

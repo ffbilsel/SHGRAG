@@ -69,3 +69,29 @@ def load_scenarios(data_dir: str | Path = DEFAULT_DATA_DIR, errata: bool = False
     if dupes:
         raise ValueError(f"duplicate case ids: {sorted(dupes)}")
     return scenarios
+
+
+NEUTRAL_DESCRIPTIONS = Path(__file__).resolve().parent.parent / "data" / "ablation" / "neutral_descriptions.yaml"
+
+
+def neutral_overrides(path: Path = NEUTRAL_DESCRIPTIONS) -> dict:
+    if not Path(path).exists():
+        return {}
+    with open(path) as f:
+        return yaml.load(f, Loader=_Loader) or {}
+
+
+def neutralize(scenario: Scenario, overrides: dict | None = None) -> Scenario:
+    """Copy of the scenario with the neutral device/variable descriptions of
+    neutral_descriptions.yaml (dependency hints removed); unchanged if the home has none."""
+    ov = (neutral_overrides() if overrides is None else overrides).get(scenario.id)
+    if not ov:
+        return scenario
+    devs, envs = ov.get("devices") or {}, ov.get("environment") or {}
+    unknown = (set(devs) - {d.id for d in scenario.devices}) | (set(envs) - {e.id for e in scenario.environment})
+    if unknown:
+        raise KeyError(f"{scenario.id}: neutral descriptions for unknown ids {sorted(unknown)}")
+    return scenario.model_copy(update=dict(
+        devices=[d.model_copy(update={"description": devs[d.id]}) if d.id in devs else d for d in scenario.devices],
+        environment=[e.model_copy(update={"description": envs[e.id]}) if e.id in envs else e for e in scenario.environment],
+    ))

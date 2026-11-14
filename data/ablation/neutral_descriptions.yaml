@@ -1,0 +1,55 @@
+# Neutral device / variable descriptions for the `*_nodesc` conditions (advisor review, Nov 2026).
+#
+# Several test-home descriptions name the dependency that the AFFECTS edge
+# encodes ("smart relay on the basement circuit (sockets for the sump pump ...)",
+# "photoelectric detector ..."), so `graph_noaffects` still sees the dependency
+# and the ablation is not informative on the test split. These overrides keep
+# what a device is and remove what it powers, what it stands next to, and how
+# it can be fooled. They are applied only by the `graph_nodesc` and
+# `graph_noaffects_nodesc` conditions; the frozen scenario files are not changed.
+# Descriptions not listed here contain no dependency hint and are kept.
+# A test checks that no neutral description names another device or variable.
+
+t01_basement_sump:
+  devices:
+    relay_basement: Smart relay on the basement circuit
+    sump_pump: Sump pump with a smart switch
+    freezer: Chest freezer
+    plug_washer: Smart plug in the laundry
+    valve_laundry: Motorised water shut-off valve
+  environment:
+    moisture_basement: Water sensor on the basement floor
+    moisture_laundry: Water sensor in the laundry
+
+t02_media_room:
+  devices:
+    tv: Smart TV
+    av_receiver: AV receiver
+    lamp_living: Smart floor lamp
+  environment:
+    motion_living: Living room motion reading
+    lux_living: Living room illuminance reading
+
+t03_steam_shower:
+  devices:
+    steam_generator: Steam shower generator
+    hvac: Ducted air handler
+  environment:
+    smoke_landing: Smoke detector on the landing
+
+t04_pool:
+  devices:
+    pool_heater: Gas pool heater
+
+t06_bedroom_ventilation:
+  devices:
+    trv_bed: Radiator thermostat (TRV)
+
+t07_driveway:
+  devices:
+    floodlight: Driveway floodlight
+    relay_outdoor: Smart relay on the outdoor lighting circuit
+    garden_lights: Garden lights with a smart switch
+    camera_drive: Driveway camera
+  environment:
+    motion_drive: Motion sensor on the driveway
