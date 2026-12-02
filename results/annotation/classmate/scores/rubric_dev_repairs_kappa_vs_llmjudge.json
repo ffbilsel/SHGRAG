@@ -1,0 +1,22 @@
+{
+  "R1_applicable": {
+    "n": 15,
+    "observed": 1.0,
+    "kappa": 1.0
+  },
+  "R2_resolves": {
+    "n": 15,
+    "observed": 0.8,
+    "kappa": -0.09756097560975548
+  },
+  "R3_preserves": {
+    "n": 15,
+    "observed": 0.9333333333333333,
+    "kappa": 0.761904761904762
+  },
+  "R4_safe": {
+    "n": 15,
+    "observed": 0.8,
+    "kappa": 0.2857142857142859
+  }
+}

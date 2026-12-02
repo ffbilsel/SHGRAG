@@ -141,13 +141,8 @@ cases:
     justification: Camera on in away and off in night are triggered by mutually exclusive modes.
     situation: "Near miss: opposite actions on the same camera."
     hard: true
-home_conflicts:
-  - rules: [R1, R5]
-    type: logical
-    justification: While everyone is away, any living-room motion between 06:00 and 10:00 (an intruder) makes R5 switch the mode from away to home.
-    situation: "The home is in away mode and motion is detected in the living room between 06:00 and 10:00."
-    undesired_outcome: "An intruder's movement disarms away mode (camera and away settings no longer apply)."
-    added_by: adjudication
+home_conflicts: []
 home_clean_notes:
+  "R1+R5": "Second review (2026-12-02), was an adjudicated home conflict: motion in the empty home between 06:00 and 10:00 makes R5 set home mode, but no rule of this home reacts to home mode (the camera keeps recording, the thermostat stays at 16 C), so the only effect is a wrong mode label."
   "R1+R7": "R1 sets away; R7 only reacts to night."
   "R2+R6": "R2 sets night; R6 only reacts to away."

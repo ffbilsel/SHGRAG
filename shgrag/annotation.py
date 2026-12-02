@@ -8,7 +8,12 @@ Explanation (1 = yes, 0 = no, NA = not applicable)
   E1 direction      the cause -> effect direction of every link is right
   E2 steps          no intermediate step of the mechanism is missing or invented
   E3 timing         the stated situation can really occur (times, modes, thresholds)
-  E4 no_assumption  no fact that is absent from the home (device, dependency, behaviour)
+  E4 no_assumption  no UNFLAGGED fact that is absent from the home (device, dependency,
+                    behaviour); an assumption the text marks as one ("if the fan is on the
+                    strip ...") does not make E4 0
+  E4b flagged_assumption  the explanation rests on an assumption it marks as one (1),
+                    or on home facts only (0); scored separately so that a correctly hedged
+                    answer is not penalised like an invented fact
   E5 outcome        the undesired outcome (or, for "no conflict", the reason) is right
 Repair
   R1 applicable     can be expressed as a rule edit with the home's devices/variables
@@ -30,7 +35,7 @@ from pathlib import Path
 
 from .schema import Scenario
 
-EXPL = ("E1_direction", "E2_steps", "E3_timing", "E4_no_assumption", "E5_outcome")
+EXPL = ("E1_direction", "E2_steps", "E3_timing", "E4_no_assumption", "E4b_flagged_assumption", "E5_outcome")
 REPAIR = ("R1_applicable", "R2_resolves", "R3_preserves", "R4_safe")
 LLM_CONDS = ("text", "text_deps", "graph")
 
@@ -124,11 +129,31 @@ def _write(rows: list[dict], out: Path) -> None:
         w.writerows(rows)
 
 
-def score_sheet(path: Path) -> dict:
-    """Share of 1s per criterion (NA and blanks ignored), per condition and stratum."""
+BLIND_DROP = ("condition", "split", "stratum", "pred_conflict", "pred_type", "proposed_by", "source")
+
+
+def blind_sheet(sheet: Path, out: Path) -> int:
+    """Copy of a rubric sheet for an external rater: the condition and the outcome
+    stratum are removed (they are recovered by `item` when scoring with --key)."""
+    with open(sheet, newline="") as f:
+        rows = [{k: v for k, v in r.items() if k not in BLIND_DROP} for r in csv.DictReader(f)]
+    _write(rows, out)
+    return len(rows)
+
+
+def score_sheet(path: Path, key: Path | None = None) -> dict:
+    """Share of 1s per criterion (NA and blanks ignored), per condition and stratum.
+
+    `key` is the unblinded sheet the file was made from (blind_sheet); it supplies
+    condition and stratum by item."""
     out: dict = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    meta = {}
+    if key is not None:
+        with open(key, newline="") as f:
+            meta = {r["item"]: r for r in csv.DictReader(f)}
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
+            row = {**meta.get(row["item"], {}), **row}  # a blinded row has no condition/stratum keys
             for k in EXPL + REPAIR:
                 v = (row.get(k) or "").strip()
                 if v in ("0", "1"):
@@ -147,7 +172,8 @@ def cohen_kappa(path_a: Path, path_b: Path) -> dict:
     a, b = load(path_a), load(path_b)
     out = {}
     for k in EXPL + REPAIR:
-        pairs = [(a[i][k].strip(), b[i][k].strip()) for i in a if i in b and a[i][k].strip() in ("0", "1") and b[i][k].strip() in ("0", "1")]
+        pairs = [((a[i].get(k) or "").strip(), (b[i].get(k) or "").strip()) for i in a if i in b]
+        pairs = [(x, y) for x, y in pairs if x in ("0", "1") and y in ("0", "1")]
         if not pairs:
             continue
         n = len(pairs)
@@ -177,6 +203,7 @@ class RubricScores(_BM):
     E2_steps: _Score
     E3_timing: _Score
     E4_no_assumption: _Score
+    E4b_flagged_assumption: _Score
     E5_outcome: _Score
     R1_applicable: _Score
     R2_resolves: _Score
@@ -192,7 +219,8 @@ Be strict: a criterion is 1 only if the text supports it.
 E1 direction: every causal link in the explanation points the right way.
 E2 steps: no intermediate step of the mechanism is missing or invented.
 E3 timing: the stated situation can really occur (times, modes, thresholds).
-E4 no_assumption: every fact used exists in the home description.
+E4 no_assumption: every fact used exists in the home description, or is explicitly marked as an assumption.
+E4b flagged_assumption: 1 if the explanation relies on an assumption it explicitly marks as one, 0 if it uses only home facts.
 E5 outcome: the undesired outcome (or, for a 'no conflict' answer, the reason) matches the ground truth.
 R1 applicable: the repair can be written as a rule edit with existing devices/variables.
 R2 resolves: the repair removes the conflict in the stated situation.

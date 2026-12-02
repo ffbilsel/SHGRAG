@@ -1,0 +1,31 @@
+{
+ "items": 75,
+ "answered": 75,
+ "labels_from": "frozen",
+ "label_agreement": 0.9066666666666666,
+ "label_kappa": 0.772234273318872,
+ "type_agreement": 1.0,
+ "n_disagreements": 7,
+ "agreement_by_reason": {
+  "contested": {
+   "n": 21,
+   "agree": 18
+  },
+  "control": {
+   "n": 10,
+   "agree": 10
+  },
+  "errata": {
+   "n": 2,
+   "agree": 0
+  },
+  "hard": {
+   "n": 36,
+   "agree": 33
+  },
+  "scan": {
+   "n": 25,
+   "agree": 18
+  }
+ }
+}

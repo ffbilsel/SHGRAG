@@ -2,7 +2,22 @@
 % \input{} into the final report (built from midterm.tex). Numbers come from:
 %   results/test_nodesc(_errata)/results.md, results/edge_perturbations/perturbation_results.md,
 %   results/repair_stress/stress_results.md, results/repair_prepilot/stress_results.md,
-%   results/second_review/ (pending the second annotator), docs/ai_usage.md.
+%   results/second_review_classmate/ and results/annotation/classmate/ (second annotator = B\"unyamin Tokdemir, \.{I}T\"U computer engineering,
+%   Claude-assisted; see their PROVENANCE.md), docs/ai_usage.md.
+
+\subsection{Execution semantics}
+\label{sec:semantics}
+
+Whether two rules conflict often depends on how rules run, so the labels, the annotation packet, the rubric and the
+simulator share one written semantics (\code{docs/conflict\_definitions.md}): time triggers fire once at their clock
+time, and event and state triggers fire once when their predicate becomes true; conditions are checked only when the
+trigger fires; states persist until a rule, an event or a dependency changes them; a dependency holds while its source
+is in the stated state and is applied before rules react; gradual effects change a variable by a rate per minute; and
+for rules triggered in the same step, the bad order counts as possible. Checking the labels against these rules removed
+the claimed oscillation from two dev labels (\code{s17\_c1}, \code{s08\_c1}: the rules fire once, so there is no
+back-and-forth) and supports the \code{t07\_c4} correction (a relay switched off at 23:00 stays off). The same
+semantics explain the main repair failure: a guard such as \code{home\_mode != night} on a 23:00 rule is checked only
+at 23:00, so it does not help when the mode changes later (Section~\ref{sec:stress}).
 
 \subsection{Ablation without dependency hints in the descriptions}
 \label{sec:nodesc}
@@ -99,25 +114,115 @@ unlocked after a short smoke alarm (\code{s04}). These 13 repairs are in the exp
 \code{rubric\_dev\_repair\_variants.csv} (criterion X1: is the behaviour acceptable?).
 \end{itemize}
 
+\paragraph{Automatic timing and order sweep.} Hand-written variants only probe situations the
+author thought of. After the expert review we added a sweep (\code{shgrag/sweep.py}) that derives
+variants of every hazard run automatically: each external event is moved across the run window,
+each context variable that a rule reads is switched late instead of being set from the start, and
+the rules are simulated in every firing order. A variant counts only if the hazard occurs on the
+original rules and disappears when a required rule is removed. Seeded only with the verifier's
+own hazard runs, the sweep marks 67\% (83/123) of the repairs above as robust and finds the timing
+failures of \code{s01}, \code{s03}, \code{s05}, \code{s12} and \code{s14} without any hand-written
+variant. It misses two: \code{s16\_c2}, where the hazard needs a different numeric starting state
+(the closet is already hot), which the sweep does not vary; and the \code{s13} feeder-state repair,
+which exploits the model's instantaneous dependency (the cat leaves when the feeder stops) and
+needs a richer effect model. Seeded with the hand-written hazard variants as well, the sweep
+marks 60\% as robust.
+A side check against the home's other labelled conflicts shows that the \code{text\_deps} repair
+of \code{s05\_c1} (``R1 only in home mode'') also removes \code{s05\_c2}, which a pairwise check
+cannot see.
+
+\paragraph{Plan-mode repair loop.} We then re-ran the loop (\code{results/repair\_plan}, same model,
+15 cases $\times$ 3 conditions $\times$ 3 runs) with three changes: the prompt states the execution
+semantics, a proposal may contain one or two edits and may add a new rule (\code{add\_rule}, e.g.\
+``when night mode starts, switch the bedside plug on''), and the verifier also requires the sweep
+to pass. Verified success drops slightly (86\% vs.\ 91\% of runs; text 84\%, \code{text\_deps} and
+graph 87\%), but the verified repairs hold up far better on the held-out variants, which neither
+loop saw: 99\% pass every non-trade-off variant (vs.\ 60\%) and 76\% pass every variant including
+trade-offs (vs.\ 33\%). 48 of the 116 verified repairs use two edits and 6 use \code{add\_rule}.
+Since the plan-mode verifier itself runs the sweep, only the held-out variants are an
+independent check of this run; the run also does not separate the effect of the semantics prompt,
+the second edit and the sweep feedback. \code{s15\_c2} and \code{s19\_c1} are not repaired in any
+run: no one- or two-edit repair found by the model both stops the false trigger and still reacts
+to real rain or crying, which needs a sensor that tells the two apart.
+
 \subsection{Second annotator}
 \label{sec:second}
 
-A second annotator labelled 75 rule sets blind, without any model output or the author's label:
-all 36 hard clean cases, the 2 corrected test labels, the 21 cases on which at least one
-LLM condition disagrees with the author, the 25 scan rule sets adjudicated by the author alone,
-and 10 easy controls (\code{results/second\_review/}). % TODO after the review:
-% agreement X%, Cohen's kappa Y, Z disagreements; N resolved for the author, M for the second
-% annotator, K new labels -- paste from results/second_review/summary.md.
+A second annotator, B\"unyamin Tokdemir, a computer engineering student at Istanbul Technical University (\.{I}T\"U), re-labelled 75 rule sets with the same packet the author
+used (homes, guidelines and execution semantics): all 36 hard clean cases, the 2 corrected test
+labels, the 21 cases on which at least one LLM condition disagrees with the author, the 25 scan
+rule sets adjudicated by the author alone, and 10 easy controls
+(\code{results/second\_review\_classmate/}). The annotator labelled without seeing the
+author's labels or any model output, and used Claude as an assistant (see \emph{Use of AI tools}).
+
+Against the corrected labels, the two label sets agree on 71 of 75 items (94.7\%, Cohen's
+$\kappa=0.87$); against the pre-registered labels on 68 (90.7\%, $\kappa=0.77$). Where both say
+\emph{conflict}, the type always agrees. The three extra agreements with the corrected labels are
+exactly the errata \code{t03\_c2}, \code{t07\_c4} and \code{s07\_c2}: the second annotator, who saw
+neither the original nor the corrected labels, reaches the corrected label in all three cases. All 36 hard clean cases, all 21 contested cases and all
+controls agree; the four disagreements are scan rule sets that the author adjudicated alone:
+\begin{itemize}
+\item \code{t05} R1+R5 (author: conflict): the second label calls it clean because motion usually
+starts before the phones leave; only motion after everyone has left (pet, intruder) switches the
+mode back to home.
+\item \code{t06} R3+R4 (author: conflict): the second label reads the CO$_2$-driven re-opening after
+the 07:30 close as intended ventilation.
+\item \code{t07} R1+R3 and \code{s11} R1+R3 (author: clean): the second label sees a conflict that
+depends on details the model leaves open (the floodlight keeping the PIR active until night mode;
+heating overshooting the 23\,\textdegree C setpoint past the 24\,\textdegree C cooling threshold),
+both with confidence 1.
+\end{itemize}
+After a simulator check of each item and a discussion with the second annotator, who agreed with
+every decision, the author kept the label for \code{s11} R1+R3 (the
+overshoot only follows from the model's unbounded heating effect) and took the second label for
+the other three: \code{t07} R1+R3 becomes a home conflict (simulated: after evening motion in home
+mode the stuck PIR keeps an intruder before 23:00 from starting the recording), and the adjudicated
+conflicts \code{t05} R1+R5 and \code{t06} R3+R4 are removed (no rule reacts to the wrong mode; the
+re-opening is R4's purpose). These changes only affect the whole-home scan, not the detection
+benchmark: on the test homes the scan ground truth goes from 21 to 20 conflicts (with errata), and
+scan F1 changes from 92.2 to 92.8 (graph), 92.7 to 91.7 (\code{text\_deps}) and 76.5 to 73.2 (text)
+(\code{results/scan\_test/scan\_results\_adjudicated\_errata*.md}). % decisions: results/second_review_classmate/errata/disagreements.csv -> review-summary
+
+\subsection{Rubric evaluation of explanations and repairs}
+\label{sec:rubric}
+
+The same annotator scored the rubric sheets (44 dev and 38 test detection outputs, 15 repairs,
+25 repairs that fail a held-out variant; \code{results/annotation/classmate/}) without knowing
+the system condition of each row. Where deterministic checks exist, the scores agree with them.
+\begin{itemize}
+\item \textbf{Explanations.} Dependency information again makes the difference. On the test
+homes, the share of explanations with correct intermediate steps (E2) is 0.67 for \code{text}
+and 1.00 for both \code{text\_deps} and graph; free of unsupported assumptions (E4) 0.71 vs.\
+1.00 and 0.92; correct undesired outcome (E5) 0.64 vs.\ 0.92 and 0.92. The dev homes show the
+same pattern (E4: 0.50 / 1.00 / 0.91, E5: 0.41 / 0.91 / 0.82). Direction (E1) is always correct.
+Every unsupported assumption that is flagged as such (E4b) comes from \code{text} (36\% of its
+outputs on both splits); graph and \code{text\_deps} make none.
+\item \textbf{Repairs.} All 15 structured repairs are applicable (R1); 13 resolve the conflict
+(R2), 12 keep the rules' purpose (R3) and 12 are safe (R4). The rating agrees with the
+verifier on both repairs it rejects (\code{s15\_c2}, \code{s19\_c1}: purpose lost). Of the 13
+verified repairs, 9 pass every criterion; the other four repeat the stress-test findings of
+Section~\ref{sec:stress}: the mode can change after the guarded rule has fired (\code{s01},
+\code{s05}, \code{s14}, the last a life-safety device), and the feeder-state guard of
+\code{s13} disables the intruder alarm because no rule ever turns the feeder off.
+\item \textbf{Trade-offs (X1).} Of the 13 first-run repairs that fail a held-out variant, 4 are
+rated an acceptable trade-off; of the 12 plan-mode repairs, 8. Every rejected repair comes with a
+better proposal; for the first run most are a second edit or an \code{add\_rule} that restores power
+when the mode changes, which is what the plan-mode loop produces.
+\item \textbf{Agreement with the Claude Sonnet pilot.} Raw agreement is 62--100\% per criterion, but
+$\kappa$ is low except for E5 (0.86 dev) and R3 on repairs (0.76): most criteria are almost
+always 1, so $\kappa$ is unstable. Because the pilot is an LLM and the annotator was AI-assisted, this is not a
+human inter-rater reliability estimate.
+\end{itemize}
 
 \subsection*{Use of AI tools}
 Claude Opus~5.5 is the language model under study: it produces every detection, explanation and
 repair that the experiments evaluate. Claude Sonnet~5.5 was used only for a pilot of the rubric
 sheets and is not reported as an expert result. No model output was used as a label; ground
-truth, label corrections and scan adjudications are human decisions, and the second annotator
-labelled blind. During development the code was written with the help of Claude Code (all commits
+truth, label corrections and scan adjudications are the author's decisions. The second annotator (a fellow student) labelled the
+review items without seeing the author's labels and scored the rubric sheets, with Claude as an assistant (Sections~\ref{sec:second} and~\ref{sec:rubric}). During development the code was written with the help of Claude Code (all commits
 are co-authored), under the author's specification and review; the tests, the symbolic checker
 and the simulator check the code independently of any LLM. A ChatGPT conversation was used for
 planning and for a first map of related work, which was then checked in the original papers. AI also drafted the
 benchmark scenarios, the adaptations of the public SmartThings and Home Assistant rules, and the report and poster
 sections; the author checked and corrected every label, situation, outcome and source excerpt, and every claim and
-number in the text. The blind second annotator (Section~\ref{sec:second}) provides an independent check of the labels.
+number in the text.

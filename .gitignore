@@ -22,6 +22,11 @@ results/*
 !results/test_nodesc/
 !results/test_nodesc_errata/
 !results/edge_perturbations/
+!results/main_errata/
+!results/label_checks/
+!results/repair_plan/
+!results/repair_plan_stress/
+!results/second_review_classmate/
 # original source documents (kept local)
 tmp/
 # contains private correspondence; keep local unless the repo is private

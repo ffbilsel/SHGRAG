@@ -19,6 +19,16 @@
 
 Success = a + b + c + d. The path check is reported separately: it measures the
 grounding of the justification, not whether the repair works.
+
+Plan mode (`plan=True`, added after the expert review of 2026-12-02): the LLM
+may propose one or two edits, may add a new rule (`add_rule`, e.g. an
+invariant such as "when night mode starts, switch the bedside plug on"), is
+told the execution semantics, and the verifier additionally requires
+
+                f. robust      - the hazard does not occur in any timing or
+                                 firing-order variant of the hazard runs in
+                                 which it occurs on the original rules
+                                 (shgrag/sweep.py)
 """
 
 from __future__ import annotations
@@ -49,7 +59,7 @@ conflict that the home owner has confirmed. Propose exactly one edit to one \
 rule that removes the conflict.
 
 Allowed operations:
-- add_condition: add a condition (time_range, or a state/env comparison) to the rule
+{add_rule}- add_condition: add a condition (time_range, or a state/env comparison) to the rule
 - replace_condition: replace the rule's condition on `old_ref` ("time" for a time range)
 - remove_condition: remove the rule's condition on `old_ref`
 - change_trigger: replace the rule's trigger
@@ -65,6 +75,23 @@ rules. Use only device states and variables that exist in the home. \
 rule you edit through devices/states/variables to the other rule, using ids \
 such as R1, plug_hall.power, camera_hall, home_mode.\
 """
+
+SEMANTICS_PROMPT = """
+How the rules run: a time trigger fires once at its clock time; an event or \
+state trigger fires once when its predicate becomes true, not while it stays \
+true. Conditions are checked only at the moment the trigger fires. States \
+persist until a rule, an event or a dependency changes them. A dependency \
+holds while its source is in the stated state. Rules triggered at the same \
+moment run in no guaranteed order. The verifier checks your repair in every \
+timing of the external events and every firing order, not only in the \
+situation described.\
+"""
+
+ADD_RULE_LINE = (
+    "- add_rule: add a new rule (`new_rule`: text, trigger, optional conditions, actions), for example an invariant "
+    "that restores a state when a situation starts (\"when night mode starts, switch the bedside plug on\"). "
+    "`target_rule` names the existing rule whose conflict it repairs.\n"
+)
 
 
 class CondSpec(BaseModel):
@@ -89,15 +116,43 @@ class ActSpec(BaseModel):
     value: str
 
 
+class NewRuleSpec(BaseModel):
+    text: str = Field(description="One sentence, like the home's other rules")
+    trigger: TrigSpec
+    conditions: list[CondSpec] = Field(default_factory=list)
+    actions: list[ActSpec]
+
+
+OPERATIONS = ("add_condition", "replace_condition", "remove_condition", "change_trigger", "add_action", "change_action", "remove_action")
+
+
 class RepairProposal(BaseModel):
-    target_rule: str = Field(description="Id of the rule to edit")
-    operation: Literal["add_condition", "replace_condition", "remove_condition", "change_trigger", "add_action", "change_action", "remove_action"]
+    target_rule: str = Field(description="Id of the rule to edit (for add_rule: the rule whose conflict the new rule repairs)")
+    operation: Literal["add_condition", "replace_condition", "remove_condition", "change_trigger", "add_action", "change_action", "remove_action", "add_rule"]
     condition: CondSpec | None = Field(default=None, description="New condition (add_condition / replace_condition)")
     old_ref: str | None = Field(default=None, description="Ref of the condition to replace/remove, or 'time'")
     trigger: TrigSpec | None = Field(default=None, description="New trigger (change_trigger)")
     action: ActSpec | None = Field(default=None, description="Action to add / change / remove")
+    new_rule: NewRuleSpec | None = Field(default=None, description="The rule to add (add_rule)")
     graph_path: list[str] = Field(description="Node ids from the edited rule to the other rule that justify the edit")
     rationale: str = Field(description="1-3 sentences: why this removes the conflict and keeps both rules' purposes")
+
+
+class RepairEdit(BaseModel):
+    target_rule: str = Field(description="Id of the rule to edit (for add_rule: the rule whose conflict the new rule repairs)")
+    operation: Literal["add_condition", "replace_condition", "remove_condition", "change_trigger", "add_action", "change_action", "remove_action", "add_rule"]
+    condition: CondSpec | None = None
+    old_ref: str | None = None
+    trigger: TrigSpec | None = None
+    action: ActSpec | None = None
+    new_rule: NewRuleSpec | None = None
+
+
+class RepairPlan(BaseModel):
+    """Plan mode: one or two edits applied together."""
+    edits: list[RepairEdit] = Field(min_length=1, max_length=2, description="One edit, or two when one is not enough")
+    graph_path: list[str] = Field(description="Node ids from the edited rule to the other rule that justify the repair")
+    rationale: str = Field(description="1-3 sentences: why this removes the conflict in every timing and keeps both rules' purposes")
 
 
 # --------------------------------------------------------------------------
@@ -130,6 +185,22 @@ def apply_edit(scenario: Scenario, p: RepairProposal) -> Scenario:
     rules = {r["id"]: r for r in raw["rules"]}
     if p.target_rule not in rules:
         raise ValueError(f"unknown rule {p.target_rule}")
+    if p.operation == "add_rule":
+        nr = p.new_rule
+        if nr is None:
+            raise ValueError("add_rule needs `new_rule`")
+        nums = [int(x[1:]) for x in rules if x[:1] == "R" and x[1:].isdigit()]
+        t = nr.trigger
+        raw["rules"].append(dict(
+            id=f"R{max(nums, default=0) + 1}", text=nr.text,
+            trigger={"type": "time", "at": t.at} if t.type == "time" else {"type": t.type, "ref": t.ref, "op": t.op or "==", "value": _val(t.value)},
+            conditions=[_cond_dict(c) for c in nr.conditions],
+            actions=[{"ref": a.ref, "value": _val(a.value)} for a in nr.actions],
+        ))
+        try:
+            return Scenario.model_validate(raw)
+        except ValidationError as e:
+            raise ValueError(f"edited home does not validate: {e.errors()[0]['msg']}") from None
     r = rules[p.target_rule]
     r.setdefault("conditions", [])
     op = p.operation
@@ -177,8 +248,29 @@ def apply_edit(scenario: Scenario, p: RepairProposal) -> Scenario:
         raise ValueError(f"edited home does not validate: {e.errors()[0]['msg']}") from None
 
 
-def rule_diff(before: Scenario, after: Scenario, rule_id: str) -> str:
-    return f"- {_fmt_rule(before.rule(rule_id))}\n+ {_fmt_rule(after.rule(rule_id))}"
+def apply_plan(scenario: Scenario, edits: list) -> Scenario:
+    """Apply a list of edits (RepairEdit or dicts) in order."""
+    for e in edits:
+        d = e.model_dump(exclude_none=True) if isinstance(e, BaseModel) else e
+        scenario = apply_edit(scenario, RepairProposal.model_validate({"graph_path": [], "rationale": "", **d}))
+    return scenario
+
+
+def added_rules(before: Scenario, after: Scenario) -> list[str]:
+    old = {r.id for r in before.rules}
+    return [r.id for r in after.rules if r.id not in old]
+
+
+def rule_diff(before: Scenario, after: Scenario, rule_id: str | list[str]) -> str:
+    """Diff of the edited rule(s) plus every added rule."""
+    ids = [rule_id] if isinstance(rule_id, str) else list(dict.fromkeys(rule_id))
+    old = {r.id: r for r in before.rules}
+    lines = []
+    for rid in ids:
+        if rid in old and _fmt_rule(old[rid]) != _fmt_rule(after.rule(rid)):
+            lines += [f"- {_fmt_rule(old[rid])}", f"+ {_fmt_rule(after.rule(rid))}"]
+    lines += [f"+ (new) {_fmt_rule(after.rule(rid))}" for rid in added_rules(before, after)]
+    return "\n".join(lines) if lines else "(no change)"
 
 
 # --------------------------------------------------------------------------
@@ -249,10 +341,11 @@ def _runs(spec: dict, kind: str) -> list[dict]:
     return [{**r, "init": {**base, **(r.get("init") or {})}} for r in spec[kind]]
 
 
-def verify(original: Scenario, repaired: Scenario, spec: dict, case_rules: list[str]) -> dict:
+def verify(original: Scenario, repaired: Scenario, spec: dict, case_rules: list[str], sweep: bool = False) -> dict:
     dyn = spec.get("dynamics") or {}
     out = dict(resolved=True, intent=True, no_new=True, messages=[])
-    scoped = _scoped(repaired, case_rules)
+    added = added_rules(original, repaired)
+    scoped = _scoped(repaired, case_rules + added)
     for h in _runs(spec, "hazard"):
         holds, what, tr = check(scoped, h, dyn)
         if holds:
@@ -263,7 +356,23 @@ def verify(original: Scenario, repaired: Scenario, spec: dict, case_rules: list[
         if not holds:
             out["intent"] = False
             out["messages"].append(f"Intended behaviour lost: '{it['name']}' expected {what}. Trace:\n{summarize_trace(tr)}")
+    if sweep:
+        from .sweep import sweep_hazard
+
+        out["robust"], out["sweep"] = True, []
+        for h in _runs(spec, "hazard"):
+            s = sweep_hazard(_scoped(original, case_rules), scoped, h, dyn, case_rules, added, spec.get("requires"))
+            out["sweep"].append(dict(run=h["name"], **s))
+            if s["n_fail"]:
+                out["robust"] = False
+                out["messages"].append(
+                    f"The conflict of '{h['name']}' still occurs in {s['n_fail']} of {s['n_valid']} other timings or firing "
+                    f"orders, e.g. " + "; ".join(s["examples"]))
     before, after = symbolic_pairs(original), symbolic_pairs(repaired)
+    # an added rule is meant to interact with the rules of the conflict it repairs;
+    # that interaction is checked by the simulations above, not flagged as new
+    scope = set(case_rules) | set(added)
+    after = {p for p in after if not (p <= scope and p & set(added))}
     new = sorted(sorted(p) for p in after - before)
     out["new_pairs"] = new
     out["new_condition_links"] = sorted(
@@ -314,6 +423,14 @@ def sanity_check(scenario: Scenario, spec: dict, case_rules: list[str]) -> list[
 # --------------------------------------------------------------------------
 
 
+def repair_system_prompt(plan: bool) -> str:
+    if not plan:
+        return REPAIR_SYSTEM_PROMPT.replace("{add_rule}", "")
+    return (REPAIR_SYSTEM_PROMPT.replace("{add_rule}", ADD_RULE_LINE)
+            .replace("Propose exactly one edit to one rule", "Propose one edit, or two edits when one is not enough,")
+            + SEMANTICS_PROMPT)
+
+
 def repair_prompt(scenario: Scenario, case, condition: str, feedback: list[str]) -> str:
     rules = case.rules
     all_rules = "\n".join(_fmt_rule(r) for r in scenario.rules)
@@ -339,8 +456,9 @@ def load_specs(path: Path = DEFAULT_SPEC) -> list[dict]:
         return yaml.safe_load(f)
 
 
-def _approve(scenario: Scenario, repaired: Scenario, p: RepairProposal, auto: bool) -> bool:
-    print(f"\nProposed edit ({p.operation}) on {p.target_rule}:\n{rule_diff(scenario, repaired, p.target_rule)}")
+def _approve(scenario: Scenario, repaired: Scenario, p, targets: list[str], auto: bool) -> bool:
+    ops = ", ".join(f"{e.operation} on {e.target_rule}" for e in (p.edits if isinstance(p, RepairPlan) else [p]))
+    print(f"\nProposed repair ({ops}):\n{rule_diff(scenario, repaired, targets)}")
     print(f"Graph path: {' -> '.join(p.graph_path)}\nRationale: {p.rationale}")
     if auto:
         print("[auto-approved with --yes]")
@@ -349,36 +467,40 @@ def _approve(scenario: Scenario, repaired: Scenario, p: RepairProposal, auto: bo
 
 
 def repair_case(scenario: Scenario, case, spec: dict, condition: str, llm: LLMClient, run: int = 0,
-                max_attempts: int = 3, auto_approve: bool = True, out_dir: Path | None = None, verbose: bool = False) -> dict:
+                max_attempts: int = 3, auto_approve: bool = True, out_dir: Path | None = None, verbose: bool = False,
+                plan: bool = False) -> dict:
     feedback: list[str] = []
     attempts = []
+    schema = RepairPlan if plan else RepairProposal
     for k in range(max_attempts):
-        res = llm.structured(repair_prompt(scenario, case, condition, feedback), run * 10 + k, REPAIR_SYSTEM_PROMPT, RepairProposal)
+        res = llm.structured(repair_prompt(scenario, case, condition, feedback), run * 10 + k, repair_system_prompt(plan), schema)
         if res.verdict is None:
             attempts.append(dict(attempt=k, error=res.error, applicable=False))
             feedback = [f"The previous answer was not a valid proposal ({res.error})."]
             continue
-        p: RepairProposal = res.verdict
+        p = res.verdict
         rec = dict(attempt=k, proposal=p.model_dump(exclude_none=True))
+        edits = p.edits if plan else [p]
+        targets = [e.target_rule for e in edits]
         try:
-            repaired = apply_edit(scenario, p)
+            repaired = apply_plan(scenario, edits) if plan else apply_edit(scenario, p)
         except ValueError as e:
             rec.update(applicable=False, messages=[f"Edit not applicable: {e}"])
             attempts.append(rec)
             feedback = rec["messages"]
             continue
         rec["applicable"] = True
-        rec["diff"] = rule_diff(scenario, repaired, p.target_rule)
+        rec["diff"] = rule_diff(scenario, repaired, targets)
         rec["path_valid"], rec["path_msg"] = check_path(scenario, p.graph_path)
-        rec["approved"] = _approve(scenario, repaired, p, auto_approve) if (verbose or not auto_approve) else True
+        rec["approved"] = _approve(scenario, repaired, p, targets, auto_approve) if (verbose or not auto_approve) else True
         if not rec["approved"]:
             rec["messages"] = ["Rejected by the user."]
             attempts.append(rec)
             feedback = rec["messages"]
             continue
-        v = verify(scenario, repaired, spec, case.rules)
+        v = verify(scenario, repaired, spec, case.rules, sweep=plan)
         rec.update(v)
-        rec["success"] = v["resolved"] and v["intent"] and v["no_new"]
+        rec["success"] = v["resolved"] and v["intent"] and v["no_new"] and v.get("robust", True)
         if out_dir is not None:
             d = Path(out_dir) / condition
             d.mkdir(parents=True, exist_ok=True)
@@ -394,12 +516,13 @@ def repair_case(scenario: Scenario, case, spec: dict, condition: str, llm: LLMCl
         success=bool(final.get("success")), first_try_success=bool(attempts[0].get("success")),
         n_attempts=len(attempts), applicable=bool(final.get("applicable")),
         resolved=bool(final.get("resolved")), intent=bool(final.get("intent")), no_new=bool(final.get("no_new")),
-        path_valid=bool(final.get("path_valid")), attempts=attempts,
+        path_valid=bool(final.get("path_valid")), robust=final.get("robust"), attempts=attempts,
     )
 
 
 def run_repairs(scenarios: list[Scenario], conditions: list[str], runs: int, out_dir: Path, llm: LLMClient,
-                spec_path: Path = DEFAULT_SPEC, max_attempts: int = 3, workers: int = 6, auto_approve: bool = True) -> list[dict]:
+                spec_path: Path = DEFAULT_SPEC, max_attempts: int = 3, workers: int = 6, auto_approve: bool = True,
+                plan: bool = False) -> list[dict]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     specs = load_specs(spec_path)
@@ -413,7 +536,7 @@ def run_repairs(scenarios: list[Scenario], conditions: list[str], runs: int, out
         workers = 1
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {pool.submit(repair_case, *by_case[sp["case"]], sp, cond, llm, run, max_attempts, auto_approve, out_dir,
-                            not auto_approve): (sp, cond, run) for sp, cond, run in jobs}
+                            not auto_approve, plan): (sp, cond, run) for sp, cond, run in jobs}
         for i, f in enumerate(as_completed(futs), 1):
             rows.append(f.result())
             if i % 10 == 0 or i == len(jobs):
@@ -422,11 +545,17 @@ def run_repairs(scenarios: list[Scenario], conditions: list[str], runs: int, out
     with open(out_dir / "repair_results.jsonl", "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
-    write_repair_report(rows, out_dir, auto_approve)
+    write_repair_report(rows, out_dir, auto_approve, plan)
     return rows
 
 
-def write_repair_report(rows: list[dict], out_dir: Path, auto_approve: bool = True) -> None:
+def _ops(p: dict) -> str:
+    return " + ".join(f"`{e.get('operation', '?')}` on {e.get('target_rule', '?')}" for e in p.get("edits", [p]))
+
+
+def write_repair_report(rows: list[dict], out_dir: Path, auto_approve: bool = True, plan: bool | None = None) -> None:
+    if plan is None:
+        plan = any(r.get("robust") is not None for r in rows)
     conds = [c for c in REPAIR_CONDITIONS if any(r["condition"] == c for r in rows)]
     lines = [
         "# Repair–verify results",
@@ -435,10 +564,14 @@ def write_repair_report(rows: list[dict], out_dir: Path, auto_approve: bool = Tr
         f"max attempts per run: {max(r['n_attempts'] for r in rows)} · approval: {'automatic (--yes)' if auto_approve else 'interactive'}",
         "",
         "Success = the edit applies, the hazard simulations no longer show the undesired outcome, the intent simulations "
-        "still pass, and a whole-home symbolic re-check flags no new rule pair. `path valid` = the cited graph path exists.",
+        "still pass, and a whole-home symbolic re-check flags no new rule pair. `path valid` = the cited graph path exists."
+        + (" Plan mode: one or two edits per proposal, `add_rule` allowed, execution semantics in the prompt, and success "
+           "also requires `robust`: the hazard occurs in no timing or firing-order variant of the hazard runs "
+           "(`shgrag/sweep.py`)." if plan else ""),
         "",
-        "| Condition | Success (any attempt) | First-try success | Mean attempts | Applicable | Resolved | Intent kept | No new conflict | Path valid |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Condition | Success (any attempt) | First-try success | Mean attempts | Applicable | Resolved | Intent kept | No new conflict | Path valid |"
+        + (" Robust |" if plan else ""),
+        "|---|---|---|---|---|---|---|---|---|" + ("---|" if plan else ""),
     ]
 
     def pct(rr, k):
@@ -449,6 +582,7 @@ def write_repair_report(rows: list[dict], out_dir: Path, auto_approve: bool = Tr
         lines.append(
             f"| {c} | {pct(rr, 'success')} | {pct(rr, 'first_try_success')} | {sum(r['n_attempts'] for r in rr) / len(rr):.2f} | "
             f"{pct(rr, 'applicable')} | {pct(rr, 'resolved')} | {pct(rr, 'intent')} | {pct(rr, 'no_new')} | {pct(rr, 'path_valid')} |"
+            + (f" {100 * sum(bool(r.get('robust')) for r in rr) / len(rr):.0f} |" if plan else "")
         )
     lines += ["", "## Success by conflict type (any attempt)", "", "| Condition | logical | semantic | physical |", "|---|---|---|---|"]
     for c in conds:
@@ -466,7 +600,7 @@ def write_repair_report(rows: list[dict], out_dir: Path, auto_approve: bool = Tr
         why = "; ".join(m.split("\n")[0] for m in fa.get("messages", [])) if not r["success"] else ""
         lines.append(
             f"- **{r['condition']} / {r['case_id']}** ({r['type']}) — {'✅' if r['success'] else '❌'} after {r['n_attempts']} attempt(s): "
-            f"`{p.get('operation', '?')}` on {p.get('target_rule', '?')}" + (f" — {why}" if why else "")
+            + _ops(p) + (f" — {why}" if why else "")
         )
         if fa.get("diff"):
             lines.append("  ```\n  " + fa["diff"].replace("\n", "\n  ") + "\n  ```")

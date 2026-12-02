@@ -18,6 +18,31 @@ A **case** is a set of 2–3 rules from one home. Its label is `conflict` if the
 
 When several types apply, the case is labelled with the most safety-relevant mechanism; `s20_c5` documents this.
 
+## Execution semantics
+
+Labels, the second-annotator packet, the rubric and the simulator (`shgrag/simulate.py`) all assume the following about how rules run. Without these rules, "R2 relocks the door" or "R6 closes the window again" can be read in more than one way.
+
+1. **Triggers fire on change.** A time trigger fires once at its clock time. An event or state trigger fires once when its predicate turns from false to true, not repeatedly while it stays true. A rule whose trigger is already true when the rule starts to matter does not fire until the predicate turns false and then true again.
+2. **Conditions are checked when the rule fires.** A condition (mode, time window, threshold) is evaluated once, at the moment the trigger fires. Later changes to it do not undo the action. A guard such as `home_mode != night` on a 23:00 rule therefore only protects against night mode being set *before* 23:00.
+3. **States persist.** Device states and variables keep their value until a rule, an external event or a dependency changes them. Nothing resets by itself (e.g. a relay switched off at 23:00 stays off the next evening unless a rule switches it on).
+4. **Dependencies act immediately and last.** A `set` dependency (power, network, CEC) holds while its source is in the stated state and is applied before any rule reacts, in the same step. A rule's write to a device forced by an active dependency is deferred until the dependency ends.
+5. **Gradual effects take time.** `increase`/`decrease` effects (heating, humidity, light) change a numeric variable by a rate per minute until a bound, so threshold triggers fire minutes later, not at once.
+6. **Simultaneous rules.** Rules triggered in the same step have no guaranteed order in a real hub. For labelling, if the outcome depends on the order, the bad order counts as possible. (The simulator runs them in file order. An order-dependent case therefore needs one simulation per order.)
+7. **Oscillation.** A conflict is labelled an oscillation only if the rules can re-trigger each other repeatedly under rule 1. More than 50 firings in one step is reported as oscillating by the simulator.
+
+Disputed labels were checked against these rules with the simulator after the expert review of 2026-12-02 (`python -m shgrag label-check`, runs in `data/label_checks.yaml`, report in `results/label_checks/label_checks.md`):
+
+- `s17_c1`, `s08_c1`: no oscillation (R1 fires once; no rule reopens the blinds). Wording changed.
+- `s15_c5`: R6 reacts only when cooling starts, so "R6 closes it again" is wrong while the AC is already cooling; the wording now names both bad outcomes. Label unchanged.
+- `t07_c4`: the relay stays off (rule 3); test errata clean → conflict.
+- `t01_c2`: the washer alone stays below 6000 W; the conflict needs more than 3.5 kW of other load. Test errata, wording only.
+- `t05_c1`: depends on the order of two external events; test errata, wording only.
+- `s07_c2`: R4 does not fire when the soil is already above 60 % (rule 1), so watering is never stopped. Dev errata (`data/scenarios/errata.yaml`) clean → conflict; dev results are reported with and without it.
+
+## Errata
+
+Corrections found after an experiment are not written into the scenario files, so that reported results stay reproducible: `data/test_scenarios/errata.yaml` (test, frozen before any LLM run) and `data/scenarios/errata.yaml` (dev). The global `--errata` flag applies them; `report --relabel-to` re-scores the same predictions.
+
 ## Fields
 
 - `justification`: one or two sentences that a reviewer can check against the scenario.

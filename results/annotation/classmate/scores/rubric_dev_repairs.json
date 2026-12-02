@@ -1,0 +1,38 @@
+{
+  "repair:graph": {
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 15
+    },
+    "R2_resolves": {
+      "rate": 0.8666666666666667,
+      "n": 15
+    },
+    "R3_preserves": {
+      "rate": 0.8,
+      "n": 15
+    },
+    "R4_safe": {
+      "rate": 0.8,
+      "n": 15
+    }
+  },
+  "repair:graph/repair": {
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 15
+    },
+    "R2_resolves": {
+      "rate": 0.8666666666666667,
+      "n": 15
+    },
+    "R3_preserves": {
+      "rate": 0.8,
+      "n": 15
+    },
+    "R4_safe": {
+      "rate": 0.8,
+      "n": 15
+    }
+  }
+}

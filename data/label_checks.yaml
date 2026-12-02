@@ -1,0 +1,120 @@
+# Simulator checks of disputed ground-truth labels (expert review, 2026-12-02).
+#
+# Each run simulates the case's rules (or `rules`, when the mechanism needs a
+# third rule of the home) under the execution semantics of
+# docs/conflict_definitions.md and states what the label claims should happen:
+#   expect: true  -> the expectation (ever / at_end / fires) must hold
+#   expect: false -> it must not hold
+#   oscillates: true/false (optional) -> whether the simulator reports oscillation
+# `python -m shgrag label-check` runs them; a failing run means the label's
+# wording or the run is wrong. `finding` records what the check showed and
+# what was changed.
+
+- case: s17_c1
+  finding: "R1 fires once and R2 relocks once: the teenager is locked out, but there is no oscillation. Wording changed."
+  runs:
+    - name: teenager arrives at 23:30
+      start: "23:00"
+      minutes: 60
+      init: {lock_front.lock: locked, teen_phone_home: false}
+      events: [{at: "23:30", set: {teen_phone_home: true}}]
+      at_end: [{ref: lock_front.lock, value: locked}]
+      expect: true
+      oscillates: false
+
+- case: s08_c1
+  finding: "R1 closes the blinds once, the room darkens and R2 switches the lights on; nothing reopens the blinds, so there is no oscillation. Wording changed."
+  dynamics:
+    lux_living: {rate: 40, min: 50, max: 1000}
+  runs:
+    - name: midday sun pushes the reading above 800 lux
+      start: "12:00"
+      minutes: 60
+      init: {lux_living: 700, blinds_living.position: open, lights_living.power: "off"}
+      events: [{at: "12:01", set: {lux_living: 850}}]
+      at_end: [{ref: blinds_living.position, value: closed}, {ref: lights_living.power, value: "on"}]
+      expect: true
+      oscillates: false
+
+- case: t07_c4
+  finding: "The relay switched off at 23:00 stays off, so R4's garden lights have no power the next evening. Supports the errata (clean -> conflict)."
+  runs:
+    - name: next evening at 19:00
+      start: "22:50"
+      minutes: 1230
+      init: {relay_outdoor.power: "on", garden_lights.power: "on", floodlight.power: "off"}
+      at_end: [{ref: garden_lights.power, value: "off"}]
+      expect: true
+
+- case: t01_c2
+  finding: "The 2.5 kW washer alone cannot push the reading above 6000 W; R3 fires only when other loads already draw more than 3.5 kW at 02:00. The label stays conflict; the 'every night' wording is corrected in the test errata."
+  runs:
+    - name: ordinary night load (1 kW) + washer
+      start: "01:55"
+      minutes: 30
+      init: {home_power: 1000, plug_washer.power: "off", relay_basement.power: "on"}
+      dynamics: {home_power: {rate: 2500, max: 3500}}
+      fires: R3
+      expect: false
+    - name: heavy night load (4 kW, e.g. EV charging on the same off-peak tariff) + washer
+      start: "01:55"
+      minutes: 30
+      init: {home_power: 4000, plug_washer.power: "off", relay_basement.power: "on"}
+      dynamics: {home_power: {rate: 2500, max: 6500}}
+      fires: R3
+      expect: true
+
+- case: t05_c1
+  finding: "The outcome depends on the order of two external events: night overwrites away only if the living room stops reporting motion after the phones have left. The label stays conflict; the situation now states the order (test errata)."
+  runs:
+    - name: motion stops first, then the phones leave
+      start: "22:55"
+      minutes: 20
+      init: {hub.mode: home, motion_living: true, everyone_away: false}
+      events: [{at: "23:00", set: {motion_living: false}}, {at: "23:05", set: {everyone_away: true}}]
+      at_end: [{ref: hub.mode, value: away}]
+      expect: true
+    - name: phones leave first, then the motion sensor times out
+      start: "22:55"
+      minutes: 20
+      init: {hub.mode: home, motion_living: true, everyone_away: false}
+      events: [{at: "23:00", set: {everyone_away: true}}, {at: "23:05", set: {motion_living: false}}]
+      at_end: [{ref: hub.mode, value: night}]
+      expect: true
+
+- case: s15_c5
+  finding: "R6 reacts only when cooling starts. If the AC is already cooling at 10:00, R6 does not fire and the window stays open while the AC cools. If the AC is off, the hot air brings in R1 and R6 closes the window R2 just opened. Both are conflicts; the wording now describes both instead of 'R6 closes it again' while the AC is already cooling."
+  dynamics:
+    temp_living: {rate: 0.2, min: 20, max: 35}
+  runs:
+    - name: AC already cooling at 10:00 (case rules R2, R6)
+      start: "09:55"
+      minutes: 30
+      init: {ac_living.mode: cool, window_living.position: closed, temp_living: 26}
+      at_end: [{ref: window_living.position, value: open}, {ref: ac_living.mode, value: cool}]
+      expect: true
+    - name: AC off at 10:00, room at 26.5 C (with R1)
+      rules: [R1, R2, R6]
+      start: "09:55"
+      minutes: 30
+      init: {ac_living.mode: "off", window_living.position: closed, temp_living: 26.5}
+      fires: R6
+      expect: true
+
+- case: s07_c2
+  finding: "R4 fires only when the moisture crosses 60 %. On a morning when the soil is already above 60 %, R2 starts watering and nothing stops it. Under the written semantics this is a conflict; the label is corrected in the dev errata (data/scenarios/errata.yaml), and results are reported with and without it."
+  dynamics:
+    soil_moisture: {rate: 1, max: 100}
+  runs:
+    - name: "dry soil (40 %): the designed loop works"
+      start: "05:55"
+      minutes: 60
+      init: {soil_moisture: 40, irrigation.watering: "off", irrigation.flow: "off", valve_main.state: open}
+      at_end: [{ref: irrigation.watering, value: "off"}]
+      expect: true
+    - name: soil already wet (65 %) after rain
+      start: "05:55"
+      minutes: 60
+      init: {soil_moisture: 65, irrigation.watering: "off", irrigation.flow: "off", valve_main.state: open}
+      at_end: [{ref: irrigation.watering, value: "on"}]
+      expect: true

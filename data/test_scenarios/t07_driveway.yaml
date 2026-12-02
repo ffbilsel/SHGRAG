@@ -154,9 +154,14 @@ cases:
     justification: The circuit switching off at 23:00 also turns the garden lights off, which is the intended end of the evening lighting.
     situation: "Near miss: R5 cuts the power of the device R4 controls, but as intended."
     hard: true
-home_conflicts: []
+home_conflicts:
+  - rules: [R1, R3]
+    type: semantic
+    justification: "Motion in home mode makes R1 switch the floodlight on; its hot housing keeps the PIR reporting motion, so the motion trigger never turns true again and R3 does not start recording when an intruder comes later in night or away mode (checked in the simulator)."
+    situation: "Motion on the driveway in the evening while the home is in home mode, then night or away mode before 23:00."
+    undesired_outcome: "An intruder on the driveway before 23:00 is not recorded."
+    added_by: second_review
 home_clean_notes:
   "R2+R5": "Both switch the floodlight off; consistent."
   "R5+R6": "Both switch the garden lights off; consistent."
-  "R1+R3": "The floodlight keeps the PIR reporting motion, but R3 has already started recording and nothing in this home stops it; no additional effect in the model."
   "R3+R5": "The camera is powered over Ethernet, not by the outdoor circuit."

@@ -1,0 +1,10 @@
+# Dev-split label corrections made AFTER the main experiment (expert review,
+# 2026-12-02). The scenario files keep the original labels so that the reported
+# dev results stay reproducible; `--errata` applies these corrections, and the
+# report gives dev results both ways (results/main vs. results/main_errata).
+- case: s07_c2
+  label: conflict
+  type: logical
+  situation: "At 06:00 on a morning when the soil is already above 60 % (e.g. after rain)."
+  undesired_outcome: "R2 starts watering, but R4 only fires when the moisture crosses 60 %, so nothing stops the watering."
+  reason: "The original clean label assumed R4 stops every watering run. Under the written execution semantics (triggers fire on change) R4 does not fire when the threshold is already exceeded. Checked with the simulator (data/label_checks.yaml). Raised by the expert review; most LLM conditions had flagged it, so results are reported with and without this correction."

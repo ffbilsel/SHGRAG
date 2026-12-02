@@ -125,7 +125,7 @@ cases:
     rules: [R2, R6]
     label: conflict
     type: logical
-    justification: On a hot morning the AC is cooling at 10:00; R2 opens the window and R6 closes it again.
-    situation: "At 10:00 on a hot morning while the AC is cooling."
-    undesired_outcome: "R2 opens the window and R6 closes it again; the window state flips."
+    justification: R2 opens the window at 10:00 without checking the AC, and R6 closes it only when cooling starts. If the AC is already cooling, R6 does not fire and the window stays open; if the AC is off, the hot air soon starts R1 and R6 closes the window R2 has just opened.
+    situation: "At 10:00 on a hot morning."
+    undesired_outcome: "Either the window stays open while the AC is cooling (R6 does not fire again), or R6 closes the window R2 has just opened once R1 starts the AC."
     key_nodes: [window_living]

@@ -62,9 +62,9 @@ cases:
     rules: [R1, R2]
     label: conflict
     type: logical
-    justification: When the teenager comes home after 23:00, R1 unlocks and R2 immediately relocks the door (lock-out / oscillation).
+    justification: When the teenager comes home after 23:00, R1 unlocks the door and R2 immediately relocks it, so R1 has no lasting effect (checked in the simulator; R1 fires once, so there is no oscillation).
     situation: "The teenager's phone arrives home between 23:00 and 06:00."
-    undesired_outcome: "R1 unlocks the door and R2 immediately relocks it; the teenager is locked out or the lock oscillates."
+    undesired_outcome: "R1 unlocks the door and R2 immediately relocks it; the teenager is locked out."
     key_nodes: [lock_front]
   - id: s17_c2
     rules: [R3, R4]

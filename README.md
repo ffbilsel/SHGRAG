@@ -93,6 +93,10 @@ python -m shgrag repair --backend claude_code --runs 3 --yes --out results/repai
 
 # held-out condition variants for verified repairs (no LLM): does the repair keep each rule's purpose elsewhere?
 python -m shgrag repair-stress results/repair --out results/repair_stress --sheet results/annotation/rubric_dev_repair_variants.csv
+python -m shgrag repair --plan --yes --out results/repair_plan     # 1-2 edits, add_rule, timing/order sweep in the verifier
+python -m shgrag repair-stress results/repair_plan --out results/repair_plan_stress
+python -m shgrag label-check                                        # simulate disputed labels (data/label_checks.yaml)
+python -m shgrag --errata report results/main --relabel-to results/main_errata   # dev results with data/scenarios/errata.yaml
 
 # test-split ablation with dependency hints removed from device descriptions
 python -m shgrag --data data/test_scenarios run --backend claude_code --conditions text text_deps graph graph_noaffects graph_nodesc graph_noaffects_nodesc symbolic symbolic_noaffects --out results/test_nodesc
@@ -106,6 +110,8 @@ python -m shgrag review-summary results/second_review
 
 # expert rubric (direction, steps, timing, assumptions, outcome; repair applicability/function/safety)
 python -m shgrag rubric-sheet results/main --out results/annotation/rubric_dev.csv --repairs results/repair
+python -m shgrag rubric-blind results/annotation/rubric_dev.csv --out rater/rubric_dev.csv   # copy for an external rater
+python -m shgrag rubric-score rater/rubric_dev.csv --key results/annotation/rubric_dev.csv
 python -m shgrag rubric-score results/annotation/rubric_dev.csv
 python -m shgrag rubric-kappa a.csv b.csv
 

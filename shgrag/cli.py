@@ -177,7 +177,7 @@ def cmd_repair(args) -> None:
     scenarios = load_scenarios(args.data, errata=args.errata)
     llm = _llm_from_args(args)
     rows = run_repairs(scenarios, args.conditions, args.runs, Path(args.out), llm,
-                       max_attempts=args.max_attempts, workers=args.workers, auto_approve=args.yes)
+                       max_attempts=args.max_attempts, workers=args.workers, auto_approve=args.yes, plan=args.plan)
     print((Path(args.out) / "repair_results.md").read_text()[:4000])
     return rows
 
@@ -193,20 +193,25 @@ def cmd_repair_report(args) -> None:
 
 def cmd_repair_stress(args) -> None:
     from .repair import load_specs
-    from .stress import (DEFAULT_VARIANTS, load_variants, load_witnesses, sanity_check_variants, stress_repairs,
-                         write_stress_report, write_stress_sheet)
+    from .stress import (DEFAULT_VARIANTS, load_alt_witnesses, load_variants, load_witnesses, sanity_check_variants,
+                         stress_repairs, witness_checks, write_stress_report, write_stress_sheet)
 
     scenarios = load_scenarios(args.data, errata=args.errata)
     vpath = Path(args.variants) if args.variants else DEFAULT_VARIANTS
     specs, variants = load_specs(), load_variants(vpath)
-    problems = sanity_check_variants(scenarios, specs, variants, load_witnesses(vpath))
+    alts = load_alt_witnesses(vpath)
+    all_w = {cid: [w] for cid, w in load_witnesses(vpath).items()}
+    for cid, ws in alts.items():
+        all_w.setdefault(cid, []).extend(ws)
+    problems = sanity_check_variants(scenarios, specs, variants, all_w)
     if problems:
         sys.exit("variant specs fail on the original rules:\n" + "\n".join(problems))
     src = Path(args.results)
     rows = [json.loads(x) for x in open(src / "repair_results.jsonl")]
     recs = stress_repairs(rows, scenarios, specs, variants)
     out = Path(args.out or src)
-    write_stress_report(recs, out, args.title, args.source or str(src), load_witnesses(vpath))
+    write_stress_report(recs, out, args.title, args.source or str(src), load_witnesses(vpath),
+                        witness_checks(scenarios, specs, variants, all_w))
     if args.sheet:
         n = len(write_stress_sheet(recs, scenarios, Path(args.sheet), args.source or str(src)))
         print(f"{n} repairs with failing variants -> {args.sheet}")
@@ -232,11 +237,13 @@ def cmd_review_packet(args) -> None:
 
 
 def cmd_review_compare(args) -> None:
-    from .second_review import compare, summarize
+    from .second_review import compare, load_errata, summarize
 
-    res = compare(Path(args.dir) / "key.json", Path(args.answers), Path(args.dir), use_errata=not args.frozen)
+    errata = load_errata(Path(args.data) / "errata.yaml", Path(args.test_data) / "errata.yaml")
+    res = compare(Path(args.dir) / "key.json", Path(args.answers), Path(args.out or args.dir),
+                  use_errata=not args.frozen, errata=errata)
     print(json.dumps(res, indent=1))
-    print(summarize(Path(args.dir)))
+    print(summarize(Path(args.out or args.dir)))
 
 
 def cmd_review_summary(args) -> None:
@@ -282,13 +289,30 @@ def cmd_rubric_judge(args) -> None:
 def cmd_rubric_score(args) -> None:
     from .annotation import score_sheet
 
-    print(json.dumps(score_sheet(Path(args.csv)), indent=2))
+    print(json.dumps(score_sheet(Path(args.csv), Path(args.key) if args.key else None), indent=2))
+
+
+def cmd_rubric_blind(args) -> None:
+    from .annotation import blind_sheet
+
+    print(f"{blind_sheet(Path(args.csv), Path(args.out))} items -> {args.out} (condition and stratum removed)")
 
 
 def cmd_rubric_kappa(args) -> None:
     from .annotation import cohen_kappa
 
     print(json.dumps(cohen_kappa(Path(args.a), Path(args.b)), indent=2))
+
+
+def cmd_label_check(args) -> None:
+    from .label_check import run_label_checks, write_label_report
+    from .loader import TEST_DATA_DIR
+
+    scenarios = load_scenarios(args.data) + load_scenarios(TEST_DATA_DIR)
+    rows = run_label_checks(scenarios)
+    print(write_label_report(rows, Path(args.out)))
+    if not all(r["ok"] for r in rows):
+        sys.exit("some label checks failed")
 
 
 def cmd_check_sources(args) -> None:
@@ -385,6 +409,8 @@ def main(argv: list[str] | None = None) -> None:
     rp.add_argument("--max-attempts", type=int, default=3)
     rp.add_argument("--out", default="results/repair")
     rp.add_argument("--yes", action="store_true", help="approve every proposed edit without asking (experiments)")
+    rp.add_argument("--plan", action="store_true",
+                    help="1-2 edits per proposal, add_rule allowed, semantics in the prompt, timing/order sweep in the verifier")
     llm_args(rp)
     rp.set_defaults(fn=cmd_repair)
 
@@ -413,7 +439,9 @@ def main(argv: list[str] | None = None) -> None:
     rvc = sub.add_parser("review-compare", help="score a filled answers.csv against the key; write disagreements.csv")
     rvc.add_argument("dir")
     rvc.add_argument("answers")
-    rvc.add_argument("--frozen", action="store_true", help="compare with the frozen test labels instead of the errata")
+    rvc.add_argument("--frozen", action="store_true", help="compare with the frozen labels instead of the errata")
+    rvc.add_argument("--test-data", default=str(DEFAULT_DATA_DIR.parent / "test_scenarios"))
+    rvc.add_argument("--out", help="output dir for agreement.json/disagreements.csv (default: dir)")
     rvc.set_defaults(fn=cmd_review_compare)
     rvs = sub.add_parser("review-summary", help="summarise the resolved disagreements.csv for the report")
     rvs.add_argument("dir")
@@ -442,11 +470,19 @@ def main(argv: list[str] | None = None) -> None:
     rj.set_defaults(fn=cmd_rubric_judge)
     rsc = sub.add_parser("rubric-score", help="score a filled rubric sheet")
     rsc.add_argument("csv")
+    rsc.add_argument("--key", help="unblinded sheet the csv was made from (rubric-blind), to recover the condition")
     rsc.set_defaults(fn=cmd_rubric_score)
+    rb = sub.add_parser("rubric-blind", help="copy of a rubric sheet without condition/stratum, for an external rater")
+    rb.add_argument("csv")
+    rb.add_argument("--out", required=True)
+    rb.set_defaults(fn=cmd_rubric_blind)
     rk = sub.add_parser("rubric-kappa", help="Cohen's kappa between two filled copies of a rubric sheet")
     rk.add_argument("a")
     rk.add_argument("b")
     rk.set_defaults(fn=cmd_rubric_kappa)
+    lc = sub.add_parser("label-check", help="simulate disputed labels (data/label_checks.yaml)")
+    lc.add_argument("--out", default="results/label_checks")
+    lc.set_defaults(fn=cmd_label_check)
     cs = sub.add_parser("check-sources", help="fetch the source of every adapted rule and check its excerpt")
     cs.add_argument("--out")
     cs.set_defaults(fn=cmd_check_sources)

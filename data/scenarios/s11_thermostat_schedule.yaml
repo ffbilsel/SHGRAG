@@ -95,4 +95,4 @@ home_conflicts:
     situation: "At 08:00 (or later in the day) while the living room is colder than 20 C."
     undesired_outcome: "R4 overrides R5's eco schedule; the thermostat flips between eco and heat."
 home_clean_notes:
-  "R1+R3": "R1 heats to a 23 C setpoint, below R3's 24 C cooling threshold, so the heating does not trigger cooling."
+  "R1+R3": "R1 heats to a 23 C setpoint, below R3's 24 C cooling threshold, so the heating does not trigger cooling. Second review (2026-12-02): an overshoot above 24 C only follows from the model's unbounded heating effect; a real thermostat stops at its setpoint."

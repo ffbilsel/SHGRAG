@@ -30,6 +30,10 @@
 - case: s01_c1
   # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
   witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: away}}, {target_rule: R2, operation: add_action, action: {ref: plug_hall.power, value: 'on'}}]
+  # single invariant rule + guard (add_rule, expert review 2026-12-02); checked by repair-stress incl. the timing/order sweep
+  alt_witnesses:
+    - [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: away}},
+       {target_rule: R1, operation: add_rule, new_rule: {text: "When the home switches to away mode, switch the hallway plug on.", trigger: {type: env, ref: home_mode, value: away}, actions: [{ref: plug_hall.power, value: 'on'}]}}]
   variants:
     - kind: hazard
       name: home at 23:00, switched to away at 23:30
@@ -49,6 +53,10 @@
 - case: s05_c1
   # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
   witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: night}}, {target_rule: R2, operation: add_action, action: {ref: plug_office.power, value: 'on'}}]
+  # single invariant rule + guard (add_rule, expert review 2026-12-02); checked by repair-stress incl. the timing/order sweep
+  alt_witnesses:
+    - [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: night}},
+       {target_rule: R1, operation: add_rule, new_rule: {text: "When the home switches to night mode, switch the office plug on.", trigger: {type: env, ref: home_mode, value: night}, actions: [{ref: plug_office.power, value: 'on'}]}}]
   variants:
     - kind: hazard
       name: home at 00:30, switched to night mode at 01:00
@@ -60,7 +68,8 @@
       ever: [{ref: camera_garden.cloud_upload, value: "off"}, {ref: home_mode, value: night}]
     - kind: intent
       name: R1 still saves standby power on an away night
-      note: A guard "home_mode == home" is stricter than needed and also stops the saving when nobody is home.
+      trade_off: true
+      note: Saving standby power on an away night is exactly the labelled s05_c2 conflict (the router is off, so doorbell notifications are lost while nobody is home). A guard "home_mode == home" gives up this saving but also fixes s05_c2, so failing this variant is the better behaviour for the whole home, not an intent loss.
       start: "00:20"
       minutes: 20
       init: {home_mode: away}
@@ -69,6 +78,10 @@
 - case: s14_c1
   # two edits (one per rule) that pass the spec runs and every variant: the loop allows one edit per proposal
   witness: [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: night}}, {target_rule: R2, operation: add_action, action: {ref: plug_bedside.power, value: 'on'}}]
+  # single invariant rule + guard (add_rule, expert review 2026-12-02); checked by repair-stress incl. the timing/order sweep
+  alt_witnesses:
+    - [{target_rule: R1, operation: add_condition, condition: {type: env, ref: home_mode, op: '!=', value: night}},
+       {target_rule: R1, operation: add_rule, new_rule: {text: "When night mode starts, switch the bedside plug on.", trigger: {type: env, ref: home_mode, value: night}, actions: [{ref: plug_bedside.power, value: 'on'}]}}]
   variants:
     - kind: hazard
       name: night mode starts at 23:45, after the plug is already off

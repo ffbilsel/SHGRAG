@@ -1,0 +1,1290 @@
+{
+  "graph": {
+    "runs": 3,
+    "per_run": {
+      "0": {
+        "binary": {
+          "n": 75,
+          "tp": 42,
+          "fp": 2,
+          "fn": 1,
+          "tn": 30,
+          "n_errors": 0,
+          "precision": 0.9545454545454546,
+          "recall": 0.9767441860465116,
+          "f1": 0.9655172413793104,
+          "accuracy": 0.96
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 0.9375,
+            "detection_f1": 0.967741935483871,
+            "typed_precision": 1.0,
+            "typed_recall": 0.9375,
+            "typed_f1": 0.967741935483871
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9333333333333333,
+            "typed_precision": 0.875,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9333333333333333
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 42,
+          "rate": 1.0
+        }
+      },
+      "1": {
+        "binary": {
+          "n": 75,
+          "tp": 42,
+          "fp": 1,
+          "fn": 1,
+          "tn": 31,
+          "n_errors": 0,
+          "precision": 0.9767441860465116,
+          "recall": 0.9767441860465116,
+          "f1": 0.9767441860465116,
+          "accuracy": 0.9733333333333334
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 0.9375,
+            "detection_f1": 0.967741935483871,
+            "typed_precision": 1.0,
+            "typed_recall": 0.9375,
+            "typed_f1": 0.967741935483871
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9655172413793104,
+            "typed_precision": 0.9333333333333333,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9655172413793104
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 42,
+          "rate": 1.0
+        }
+      },
+      "2": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 1,
+          "fn": 0,
+          "tn": 31,
+          "n_errors": 0,
+          "precision": 0.9772727272727273,
+          "recall": 1.0,
+          "f1": 0.9885057471264368,
+          "accuracy": 0.9866666666666667
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9655172413793104,
+            "typed_precision": 0.9333333333333333,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9655172413793104
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 42,
+          "rate": 1.0
+        }
+      }
+    },
+    "aggregate": {
+      "precision": {
+        "mean": 0.9695207892882312,
+        "std": 0.010591358960668854,
+        "min": 0.9545454545454546,
+        "max": 0.9772727272727273
+      },
+      "recall": {
+        "mean": 0.9844961240310077,
+        "std": 0.010962895832349594,
+        "min": 0.9767441860465116,
+        "max": 1.0
+      },
+      "f1": {
+        "mean": 0.9769223915174196,
+        "std": 0.009385864087865046,
+        "min": 0.9655172413793104,
+        "max": 0.9885057471264368
+      },
+      "accuracy": {
+        "mean": 0.9733333333333334,
+        "std": 0.010886621079036372,
+        "min": 0.96,
+        "max": 0.9866666666666667
+      },
+      "fp": {
+        "mean": 1.3333333333333333,
+        "std": 0.4714045207910317,
+        "min": 1,
+        "max": 2
+      },
+      "fn": {
+        "mean": 0.6666666666666666,
+        "std": 0.4714045207910317,
+        "min": 0,
+        "max": 1
+      },
+      "n_errors": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "logical_detection_recall": {
+        "mean": 0.9583333333333334,
+        "std": 0.02946278254943948,
+        "min": 0.9375,
+        "max": 1.0
+      },
+      "logical_detection_f1": {
+        "mean": 0.978494623655914,
+        "std": 0.015206597444871977,
+        "min": 0.967741935483871,
+        "max": 1.0
+      },
+      "logical_typed_f1": {
+        "mean": 0.978494623655914,
+        "std": 0.015206597444871977,
+        "min": 0.967741935483871,
+        "max": 1.0
+      },
+      "semantic_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "semantic_detection_f1": {
+        "mean": 0.9547892720306513,
+        "std": 0.015171639749596434,
+        "min": 0.9333333333333333,
+        "max": 0.9655172413793104
+      },
+      "semantic_typed_f1": {
+        "mean": 0.9547892720306513,
+        "std": 0.015171639749596434,
+        "min": 0.9333333333333333,
+        "max": 0.9655172413793104
+      },
+      "physical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "physical_detection_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "physical_typed_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "explanation_proxy": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "input_tokens": {
+        "mean": 3943.04,
+        "std": 531.0137492535353,
+        "min": 3249.24,
+        "max": 4538.826666666667
+      }
+    },
+    "stability": {
+      "n_cases": 75,
+      "agreement": 0.9733333333333334,
+      "flipping_cases": [
+        "s07_c2",
+        "s20_c4"
+      ]
+    }
+  },
+  "graph_noaffects": {
+    "runs": 3,
+    "per_run": {
+      "0": {
+        "binary": {
+          "n": 75,
+          "tp": 33,
+          "fp": 0,
+          "fn": 10,
+          "tn": 32,
+          "n_errors": 0,
+          "precision": 1.0,
+          "recall": 0.7674418604651163,
+          "f1": 0.868421052631579,
+          "accuracy": 0.8666666666666667
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 0.7857142857142857,
+            "detection_f1": 0.88,
+            "typed_precision": 0.9166666666666666,
+            "typed_recall": 0.7857142857142857,
+            "typed_f1": 0.8461538461538461
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 0.46153846153846156,
+            "detection_f1": 0.631578947368421,
+            "typed_precision": 1.0,
+            "typed_recall": 0.38461538461538464,
+            "typed_f1": 0.5555555555555556
+          }
+        },
+        "explanation_proxy": {
+          "n": 32,
+          "grounded": 32,
+          "rate": 1.0
+        }
+      },
+      "1": {
+        "binary": {
+          "n": 75,
+          "tp": 32,
+          "fp": 0,
+          "fn": 11,
+          "tn": 32,
+          "n_errors": 0,
+          "precision": 1.0,
+          "recall": 0.7441860465116279,
+          "f1": 0.8533333333333333,
+          "accuracy": 0.8533333333333334
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 0.7142857142857143,
+            "detection_f1": 0.8333333333333333,
+            "typed_precision": 0.9090909090909091,
+            "typed_recall": 0.7142857142857143,
+            "typed_f1": 0.8
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 0.46153846153846156,
+            "detection_f1": 0.631578947368421,
+            "typed_precision": 1.0,
+            "typed_recall": 0.38461538461538464,
+            "typed_f1": 0.5555555555555556
+          }
+        },
+        "explanation_proxy": {
+          "n": 31,
+          "grounded": 31,
+          "rate": 1.0
+        }
+      },
+      "2": {
+        "binary": {
+          "n": 75,
+          "tp": 32,
+          "fp": 0,
+          "fn": 11,
+          "tn": 32,
+          "n_errors": 0,
+          "precision": 1.0,
+          "recall": 0.7441860465116279,
+          "f1": 0.8533333333333333,
+          "accuracy": 0.8533333333333334
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 0.7142857142857143,
+            "detection_f1": 0.8333333333333333,
+            "typed_precision": 0.9090909090909091,
+            "typed_recall": 0.7142857142857143,
+            "typed_f1": 0.8
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 0.46153846153846156,
+            "detection_f1": 0.631578947368421,
+            "typed_precision": 1.0,
+            "typed_recall": 0.38461538461538464,
+            "typed_f1": 0.5555555555555556
+          }
+        },
+        "explanation_proxy": {
+          "n": 31,
+          "grounded": 31,
+          "rate": 1.0
+        }
+      }
+    },
+    "aggregate": {
+      "precision": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "recall": {
+        "mean": 0.751937984496124,
+        "std": 0.010962895832349594,
+        "min": 0.7441860465116279,
+        "max": 0.7674418604651163
+      },
+      "f1": {
+        "mean": 0.8583625730994152,
+        "std": 0.007112419085619118,
+        "min": 0.8533333333333333,
+        "max": 0.868421052631579
+      },
+      "accuracy": {
+        "mean": 0.8577777777777779,
+        "std": 0.0062853936105470775,
+        "min": 0.8533333333333334,
+        "max": 0.8666666666666667
+      },
+      "fp": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "fn": {
+        "mean": 10.666666666666666,
+        "std": 0.4714045207910317,
+        "min": 10,
+        "max": 11
+      },
+      "n_errors": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "logical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_detection_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_typed_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "semantic_detection_recall": {
+        "mean": 0.7380952380952381,
+        "std": 0.033671751485073675,
+        "min": 0.7142857142857143,
+        "max": 0.7857142857142857
+      },
+      "semantic_detection_f1": {
+        "mean": 0.8488888888888888,
+        "std": 0.021998877636914847,
+        "min": 0.8333333333333333,
+        "max": 0.88
+      },
+      "semantic_typed_f1": {
+        "mean": 0.8153846153846154,
+        "std": 0.021757131728816822,
+        "min": 0.8,
+        "max": 0.8461538461538461
+      },
+      "physical_detection_recall": {
+        "mean": 0.46153846153846156,
+        "std": 0.0,
+        "min": 0.46153846153846156,
+        "max": 0.46153846153846156
+      },
+      "physical_detection_f1": {
+        "mean": 0.631578947368421,
+        "std": 0.0,
+        "min": 0.631578947368421,
+        "max": 0.631578947368421
+      },
+      "physical_typed_f1": {
+        "mean": 0.5555555555555556,
+        "std": 0.0,
+        "min": 0.5555555555555556,
+        "max": 0.5555555555555556
+      },
+      "explanation_proxy": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "input_tokens": {
+        "mean": 3910.3777777777777,
+        "std": 673.5063068765347,
+        "min": 3085.32,
+        "max": 4735.066666666667
+      }
+    },
+    "stability": {
+      "n_cases": 75,
+      "agreement": 0.9866666666666667,
+      "flipping_cases": [
+        "s02_c3"
+      ]
+    }
+  },
+  "symbolic": {
+    "runs": 3,
+    "per_run": {
+      "0": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 3,
+          "fn": 0,
+          "tn": 29,
+          "n_errors": 0,
+          "precision": 0.9347826086956522,
+          "recall": 1.0,
+          "f1": 0.9662921348314606,
+          "accuracy": 0.96
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9696969696969697,
+            "typed_precision": 0.9411764705882353,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9696969696969697
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9333333333333333,
+            "typed_precision": 0.875,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9333333333333333
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 29,
+          "rate": 0.6904761904761905
+        }
+      },
+      "1": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 3,
+          "fn": 0,
+          "tn": 29,
+          "n_errors": 0,
+          "precision": 0.9347826086956522,
+          "recall": 1.0,
+          "f1": 0.9662921348314606,
+          "accuracy": 0.96
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9696969696969697,
+            "typed_precision": 0.9411764705882353,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9696969696969697
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9333333333333333,
+            "typed_precision": 0.875,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9333333333333333
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 29,
+          "rate": 0.6904761904761905
+        }
+      },
+      "2": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 3,
+          "fn": 0,
+          "tn": 29,
+          "n_errors": 0,
+          "precision": 0.9347826086956522,
+          "recall": 1.0,
+          "f1": 0.9662921348314606,
+          "accuracy": 0.96
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9696969696969697,
+            "typed_precision": 0.9411764705882353,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9696969696969697
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9333333333333333,
+            "typed_precision": 0.875,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9333333333333333
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 29,
+          "rate": 0.6904761904761905
+        }
+      }
+    },
+    "aggregate": {
+      "precision": {
+        "mean": 0.9347826086956522,
+        "std": 0.0,
+        "min": 0.9347826086956522,
+        "max": 0.9347826086956522
+      },
+      "recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "f1": {
+        "mean": 0.9662921348314606,
+        "std": 0.0,
+        "min": 0.9662921348314606,
+        "max": 0.9662921348314606
+      },
+      "accuracy": {
+        "mean": 0.96,
+        "std": 0.0,
+        "min": 0.96,
+        "max": 0.96
+      },
+      "fp": {
+        "mean": 3,
+        "std": 0.0,
+        "min": 3,
+        "max": 3
+      },
+      "fn": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "n_errors": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "logical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_detection_f1": {
+        "mean": 0.9696969696969697,
+        "std": 0.0,
+        "min": 0.9696969696969697,
+        "max": 0.9696969696969697
+      },
+      "logical_typed_f1": {
+        "mean": 0.9696969696969697,
+        "std": 0.0,
+        "min": 0.9696969696969697,
+        "max": 0.9696969696969697
+      },
+      "semantic_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "semantic_detection_f1": {
+        "mean": 0.9333333333333333,
+        "std": 0.0,
+        "min": 0.9333333333333333,
+        "max": 0.9333333333333333
+      },
+      "semantic_typed_f1": {
+        "mean": 0.9333333333333333,
+        "std": 0.0,
+        "min": 0.9333333333333333,
+        "max": 0.9333333333333333
+      },
+      "physical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "physical_detection_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "physical_typed_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "explanation_proxy": {
+        "mean": 0.6904761904761905,
+        "std": 0.0,
+        "min": 0.6904761904761905,
+        "max": 0.6904761904761905
+      },
+      "input_tokens": {
+        "mean": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "stability": {
+      "n_cases": 75,
+      "agreement": 1.0,
+      "flipping_cases": []
+    }
+  },
+  "text": {
+    "runs": 3,
+    "per_run": {
+      "0": {
+        "binary": {
+          "n": 75,
+          "tp": 34,
+          "fp": 3,
+          "fn": 9,
+          "tn": 29,
+          "n_errors": 0,
+          "precision": 0.918918918918919,
+          "recall": 0.7906976744186046,
+          "f1": 0.85,
+          "accuracy": 0.84
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 0.7857142857142857,
+            "detection_f1": 0.8148148148148148,
+            "typed_precision": 0.7857142857142857,
+            "typed_recall": 0.7857142857142857,
+            "typed_f1": 0.7857142857142857
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 0.5384615384615384,
+            "detection_f1": 0.6666666666666667,
+            "typed_precision": 0.8571428571428571,
+            "typed_recall": 0.46153846153846156,
+            "typed_f1": 0.6
+          }
+        },
+        "explanation_proxy": {
+          "n": 33,
+          "grounded": 33,
+          "rate": 1.0
+        }
+      },
+      "1": {
+        "binary": {
+          "n": 75,
+          "tp": 37,
+          "fp": 2,
+          "fn": 6,
+          "tn": 30,
+          "n_errors": 0,
+          "precision": 0.9487179487179487,
+          "recall": 0.8604651162790697,
+          "f1": 0.9024390243902439,
+          "accuracy": 0.8933333333333333
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 0.7857142857142857,
+            "detection_f1": 0.8461538461538461,
+            "typed_precision": 0.8461538461538461,
+            "typed_recall": 0.7857142857142857,
+            "typed_f1": 0.8148148148148148
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 0.7692307692307693,
+            "detection_f1": 0.8333333333333333,
+            "typed_precision": 0.9,
+            "typed_recall": 0.6923076923076923,
+            "typed_f1": 0.7826086956521738
+          }
+        },
+        "explanation_proxy": {
+          "n": 36,
+          "grounded": 36,
+          "rate": 1.0
+        }
+      },
+      "2": {
+        "binary": {
+          "n": 75,
+          "tp": 35,
+          "fp": 3,
+          "fn": 8,
+          "tn": 29,
+          "n_errors": 0,
+          "precision": 0.9210526315789473,
+          "recall": 0.813953488372093,
+          "f1": 0.8641975308641974,
+          "accuracy": 0.8533333333333334
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 0.9375,
+            "typed_f1": 0.967741935483871
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 0.7857142857142857,
+            "detection_f1": 0.8148148148148148,
+            "typed_precision": 0.7333333333333333,
+            "typed_recall": 0.7857142857142857,
+            "typed_f1": 0.7586206896551724
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 0.6153846153846154,
+            "detection_f1": 0.7272727272727274,
+            "typed_precision": 0.875,
+            "typed_recall": 0.5384615384615384,
+            "typed_f1": 0.6666666666666667
+          }
+        },
+        "explanation_proxy": {
+          "n": 34,
+          "grounded": 34,
+          "rate": 1.0
+        }
+      }
+    },
+    "aggregate": {
+      "precision": {
+        "mean": 0.9295631664052717,
+        "std": 0.013572458546960077,
+        "min": 0.918918918918919,
+        "max": 0.9487179487179487
+      },
+      "recall": {
+        "mean": 0.8217054263565892,
+        "std": 0.029005096021503425,
+        "min": 0.7906976744186046,
+        "max": 0.8604651162790697
+      },
+      "f1": {
+        "mean": 0.8722121850848138,
+        "std": 0.022145561352969176,
+        "min": 0.85,
+        "max": 0.9024390243902439
+      },
+      "accuracy": {
+        "mean": 0.8622222222222222,
+        "std": 0.022662308949301258,
+        "min": 0.84,
+        "max": 0.8933333333333333
+      },
+      "fp": {
+        "mean": 2.6666666666666665,
+        "std": 0.4714045207910317,
+        "min": 2,
+        "max": 3
+      },
+      "fn": {
+        "mean": 7.666666666666667,
+        "std": 1.247219128924647,
+        "min": 6,
+        "max": 9
+      },
+      "n_errors": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "logical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_detection_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_typed_f1": {
+        "mean": 0.989247311827957,
+        "std": 0.015206597444871977,
+        "min": 0.967741935483871,
+        "max": 1.0
+      },
+      "semantic_detection_recall": {
+        "mean": 0.7857142857142857,
+        "std": 0.0,
+        "min": 0.7857142857142857,
+        "max": 0.7857142857142857
+      },
+      "semantic_detection_f1": {
+        "mean": 0.8252611585944919,
+        "std": 0.01477336105043121,
+        "min": 0.8148148148148148,
+        "max": 0.8461538461538461
+      },
+      "semantic_typed_f1": {
+        "mean": 0.7863832633947576,
+        "std": 0.022946031958592402,
+        "min": 0.7586206896551724,
+        "max": 0.8148148148148148
+      },
+      "physical_detection_recall": {
+        "mean": 0.6410256410256411,
+        "std": 0.09593993299420366,
+        "min": 0.5384615384615384,
+        "max": 0.7692307692307693
+      },
+      "physical_detection_f1": {
+        "mean": 0.7424242424242424,
+        "std": 0.06887970554033254,
+        "min": 0.6666666666666667,
+        "max": 0.8333333333333333
+      },
+      "physical_typed_f1": {
+        "mean": 0.6830917874396135,
+        "std": 0.075448977798472,
+        "min": 0.6,
+        "max": 0.7826086956521738
+      },
+      "explanation_proxy": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "input_tokens": {
+        "mean": 2741.44,
+        "std": 340.5226207311779,
+        "min": 2324.3866666666668,
+        "max": 3158.4933333333333
+      }
+    },
+    "stability": {
+      "n_cases": 75,
+      "agreement": 0.9066666666666666,
+      "flipping_cases": [
+        "s06_c1",
+        "s11_c2",
+        "s13_c3",
+        "s15_c2",
+        "s16_c1",
+        "s16_c2",
+        "s20_c2"
+      ]
+    }
+  },
+  "text_deps": {
+    "runs": 3,
+    "per_run": {
+      "0": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 1,
+          "fn": 0,
+          "tn": 31,
+          "n_errors": 0,
+          "precision": 0.9772727272727273,
+          "recall": 1.0,
+          "f1": 0.9885057471264368,
+          "accuracy": 0.9866666666666667
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 0.9375,
+            "typed_f1": 0.967741935483871
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9655172413793104,
+            "typed_precision": 0.875,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9333333333333333
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 42,
+          "rate": 1.0
+        }
+      },
+      "1": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 1,
+          "fn": 0,
+          "tn": 31,
+          "n_errors": 0,
+          "precision": 0.9772727272727273,
+          "recall": 1.0,
+          "f1": 0.9885057471264368,
+          "accuracy": 0.9866666666666667
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9655172413793104,
+            "typed_precision": 0.9333333333333333,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9655172413793104
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 42,
+          "rate": 1.0
+        }
+      },
+      "2": {
+        "binary": {
+          "n": 75,
+          "tp": 43,
+          "fp": 1,
+          "fn": 0,
+          "tn": 31,
+          "n_errors": 0,
+          "precision": 0.9772727272727273,
+          "recall": 1.0,
+          "f1": 0.9885057471264368,
+          "accuracy": 0.9866666666666667
+        },
+        "per_type": {
+          "logical": {
+            "n": 16,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 0.9375,
+            "typed_f1": 0.967741935483871
+          },
+          "semantic": {
+            "n": 14,
+            "detection_recall": 1.0,
+            "detection_f1": 0.9655172413793104,
+            "typed_precision": 0.875,
+            "typed_recall": 1.0,
+            "typed_f1": 0.9333333333333333
+          },
+          "physical": {
+            "n": 13,
+            "detection_recall": 1.0,
+            "detection_f1": 1.0,
+            "typed_precision": 1.0,
+            "typed_recall": 1.0,
+            "typed_f1": 1.0
+          }
+        },
+        "explanation_proxy": {
+          "n": 42,
+          "grounded": 42,
+          "rate": 1.0
+        }
+      }
+    },
+    "aggregate": {
+      "precision": {
+        "mean": 0.9772727272727273,
+        "std": 0.0,
+        "min": 0.9772727272727273,
+        "max": 0.9772727272727273
+      },
+      "recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "f1": {
+        "mean": 0.9885057471264368,
+        "std": 0.0,
+        "min": 0.9885057471264368,
+        "max": 0.9885057471264368
+      },
+      "accuracy": {
+        "mean": 0.9866666666666667,
+        "std": 0.0,
+        "min": 0.9866666666666667,
+        "max": 0.9866666666666667
+      },
+      "fp": {
+        "mean": 1,
+        "std": 0.0,
+        "min": 1,
+        "max": 1
+      },
+      "fn": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "n_errors": {
+        "mean": 0,
+        "std": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "logical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_detection_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "logical_typed_f1": {
+        "mean": 0.978494623655914,
+        "std": 0.015206597444871977,
+        "min": 0.967741935483871,
+        "max": 1.0
+      },
+      "semantic_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "semantic_detection_f1": {
+        "mean": 0.9655172413793104,
+        "std": 0.0,
+        "min": 0.9655172413793104,
+        "max": 0.9655172413793104
+      },
+      "semantic_typed_f1": {
+        "mean": 0.9440613026819924,
+        "std": 0.015171639749596434,
+        "min": 0.9333333333333333,
+        "max": 0.9655172413793104
+      },
+      "physical_detection_recall": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "physical_detection_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "physical_typed_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "explanation_proxy": {
+        "mean": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "input_tokens": {
+        "mean": 3122.382222222222,
+        "std": 15.3237896225138,
+        "min": 3111.5466666666666,
+        "max": 3144.0533333333333
+      }
+    },
+    "stability": {
+      "n_cases": 75,
+      "agreement": 1.0,
+      "flipping_cases": []
+    }
+  }
+}

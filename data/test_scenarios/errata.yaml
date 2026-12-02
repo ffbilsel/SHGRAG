@@ -14,3 +14,23 @@
   situation: "During the 06:30-07:00 steam session, once bathroom humidity exceeds 75 %."
   undesired_outcome: "The extractor fan removes the steam that R1 is producing; the two devices work against each other."
   reason: "Inconsistent with the dev labelling: s09_c1 (humidifier raises humidity -> dehumidifier runs against it) is a conflict, and this is the same pattern. Flagged by most conditions."
+
+- case: t01_c2
+  label: conflict
+  type: semantic
+  situation: "At 02:00 on a night when other loads (e.g. an EV charging on the same off-peak tariff) already draw more than 3.5 kW, once the washer's 2.5 kW heating element pushes the reading above 6000 W."
+  undesired_outcome: "R3 switches off the basement circuit, so the freezer and the sump pump lose power."
+  reason: "Wording only (expert review, 2026-12-02): the washer alone cannot exceed 6000 W, so the conflict is not 'every night' but needs a high background load. Checked with the simulator (data/label_checks.yaml). Label unchanged."
+- case: t05_c1
+  label: conflict
+  type: logical
+  situation: "Everyone leaves home between 22:00 and 02:00, and the living-room sensor reports 'no motion' only after the phones have left (its no-motion timeout is longer than the geofence delay)."
+  undesired_outcome: "R1 sets away, then R2 overwrites it with night; away settings are replaced by night settings in an empty home."
+  reason: "Wording only (expert review, 2026-12-02): the outcome depends on the order of the two events; with the opposite order the mode correctly ends as away. Checked with the simulator (data/label_checks.yaml). Label unchanged."
+
+# Considered and NOT changed (expert review, 2026-12-02):
+# - t02_c3 (R3 lamp on at 19:00 / R4 lamp off when motion stops) stays clean.
+#   Every condition flags it, but the lamp going off when the room is left is
+#   designed occupancy lighting, and the two triggers never coincide. Under the
+#   edge-triggered semantics, R4 does not fire at all if the room is already empty
+#   at 19:00. The item is in the blind second-annotator packet; their label decides.

@@ -134,11 +134,6 @@ home_conflicts:
     justification: On a day with PM2.5 above 35 at 07:00, R1 opens the window that R5 keeps closed for air quality.
     situation: "Outdoor PM2.5 above 35 at 07:00."
     undesired_outcome: "Polluted outdoor air is let into the bedroom."
-  - rules: [R3, R4]
-    type: logical
-    justification: After R3 closes the window at 07:30, CO2 rises again and R4 reopens it, so the scheduled close does not hold (and the TRV stays off while the window is open).
-    situation: "Bedroom still occupied after 07:30 so CO2 climbs back above 1000 ppm."
-    undesired_outcome: "The window is reopened against the 07:30 schedule; the window cycles and the room is not heated."
-    added_by: adjudication
 home_clean_notes:
+  "R3+R4": "Second review (2026-12-02), was an adjudicated home conflict: closing the window does not raise CO2; R4 reopens it only when the occupants raise CO2 above 1000 ppm, which is its purpose. The TRV side effect is the separate home conflict R2+R4."
   "R2+R3": "Closing the window lets the TRV resume heating; no conflict."

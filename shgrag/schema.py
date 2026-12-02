@@ -158,7 +158,7 @@ class HomeConflict(_Strict):
     justification: str
     situation: str
     undesired_outcome: str
-    added_by: Literal["author", "adjudication"] = "author"
+    added_by: Literal["author", "adjudication", "second_review"] = "author"  # second_review: resolved after the second label set (2026-12-02)
 
 
 class Scenario(_Strict):

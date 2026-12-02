@@ -9,7 +9,13 @@ Thank you for reviewing. For each item, decide whether the listed rules **can co
 - **physical** (dependency): an action of one rule affects another device through a dependency that is not stated in the rule (power, network, water, wiring). Switching off something that powers an unrelated device is clean.
 - When several types apply, give the most safety-relevant mechanism.
 
-Many items are deliberately close calls.
+**How the rules run** (assume this when you judge an item):
+- A rule with a time trigger fires once at that clock time. A rule with an event or state trigger fires once when its trigger *becomes* true (e.g. motion goes from no to yes), not repeatedly while it stays true.
+- A rule's conditions are checked against the current state at the moment it fires.
+- Device states and variables keep their value until a rule, an event or a dependency changes them.
+- A listed dependency holds for as long as its source is in the stated state (e.g. while the plug is off, the camera has no power). Its effect is applied before any rule reacts to it, so rules see the result in the same step.
+- Gradual effects (heating, humidity, light level) change the variable over minutes, not instantly.
+- Rules that fire at the same moment have no guaranteed order. If the outcome depends on the order, count the bad order as possible.
 
 For each item fill one row of `answers.csv`: `label` (conflict / clean), `type` (logical / semantic / physical, empty if clean), `situation` and `undesired_outcome` (one sentence each, for conflicts), `confidence` (1 = unsure, 2 = fairly sure, 3 = sure) and optional `notes`.
 

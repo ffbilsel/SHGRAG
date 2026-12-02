@@ -1,0 +1,516 @@
+{
+  "text_deps": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 11
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 11
+    },
+    "E5_outcome": {
+      "rate": 0.9090909090909091,
+      "n": 11
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "R2_resolves": {
+      "rate": 0.8571428571428571,
+      "n": 7
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 8
+    }
+  },
+  "text_deps/TP": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 6
+    },
+    "E5_outcome": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R2_resolves": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 6
+    }
+  },
+  "text_deps/TN-hard": {
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 3
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 3
+    },
+    "E5_outcome": {
+      "rate": 1.0,
+      "n": 3
+    }
+  },
+  "text": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 11
+    },
+    "E2_steps": {
+      "rate": 0.7272727272727273,
+      "n": 11
+    },
+    "E4_no_assumption": {
+      "rate": 0.5,
+      "n": 22
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.36363636363636365,
+      "n": 22
+    },
+    "E5_outcome": {
+      "rate": 0.4090909090909091,
+      "n": 22
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 10
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 10
+    },
+    "R2_resolves": {
+      "rate": 0.8571428571428571,
+      "n": 7
+    },
+    "R3_preserves": {
+      "rate": 0.9,
+      "n": 10
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 10
+    }
+  },
+  "text/FN": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4_no_assumption": {
+      "rate": 0.2222222222222222,
+      "n": 9
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.4444444444444444,
+      "n": 9
+    },
+    "E5_outcome": {
+      "rate": 0.0,
+      "n": 9
+    }
+  },
+  "graph": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "E4_no_assumption": {
+      "rate": 0.9090909090909091,
+      "n": 11
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 11
+    },
+    "E5_outcome": {
+      "rate": 0.8181818181818182,
+      "n": 11
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 8
+    },
+    "R2_resolves": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    }
+  },
+  "graph/FP-hard": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "E5_outcome": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 1
+    }
+  },
+  "graph/TP": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 6
+    },
+    "E5_outcome": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R2_resolves": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 6
+    }
+  },
+  "text/TP": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E2_steps": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "E4_no_assumption": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.16666666666666666,
+      "n": 6
+    },
+    "E5_outcome": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R2_resolves": {
+      "rate": 0.8333333333333334,
+      "n": 6
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 6
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 6
+    }
+  },
+  "text/TN-hard": {
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 3
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 3
+    },
+    "E5_outcome": {
+      "rate": 1.0,
+      "n": 3
+    }
+  },
+  "text/FP-hard": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 4
+    },
+    "E2_steps": {
+      "rate": 0.5,
+      "n": 4
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 4
+    },
+    "E4_no_assumption": {
+      "rate": 0.25,
+      "n": 4
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.75,
+      "n": 4
+    },
+    "E5_outcome": {
+      "rate": 0.25,
+      "n": 4
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 4
+    },
+    "R3_preserves": {
+      "rate": 0.75,
+      "n": 4
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 4
+    },
+    "R2_resolves": {
+      "rate": 1.0,
+      "n": 1
+    }
+  },
+  "graph/FP": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "E5_outcome": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 1
+    }
+  },
+  "graph/TN-hard": {
+    "E4_no_assumption": {
+      "rate": 0.6666666666666666,
+      "n": 3
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 3
+    },
+    "E5_outcome": {
+      "rate": 1.0,
+      "n": 3
+    }
+  },
+  "text_deps/FP-hard": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "E5_outcome": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R2_resolves": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 1
+    }
+  },
+  "text_deps/FP": {
+    "E1_direction": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E2_steps": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E3_timing": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4_no_assumption": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "E4b_flagged_assumption": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "E5_outcome": {
+      "rate": 0.0,
+      "n": 1
+    },
+    "R1_applicable": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R3_preserves": {
+      "rate": 1.0,
+      "n": 1
+    },
+    "R4_safe": {
+      "rate": 1.0,
+      "n": 1
+    }
+  }
+}

@@ -43,6 +43,22 @@ from .schema import Scenario
 ANSWER_FIELDS = ("label", "type", "situation", "undesired_outcome", "confidence", "notes")
 LLM_CONDS = ("text", "text_deps", "graph", "graph_noaffects")
 
+# How rules execute: the same semantics as shgrag/simulate.py and
+# docs/conflict_definitions.md, so that annotators, the ground truth and the
+# simulator agree on what "R6 closes the window again" means.
+SEMANTICS_MD = [
+    "**How the rules run** (assume this when you judge an item):",
+    "- A rule with a time trigger fires once at that clock time. A rule with an event or state trigger fires once "
+    "when its trigger *becomes* true (e.g. motion goes from no to yes), not repeatedly while it stays true.",
+    "- A rule's conditions are checked against the current state at the moment it fires.",
+    "- Device states and variables keep their value until a rule, an event or a dependency changes them.",
+    "- A listed dependency holds for as long as its source is in the stated state (e.g. while the plug is off, the "
+    "camera has no power). Its effect is applied before any rule reacts to it, so rules see the result in the same step.",
+    "- Gradual effects (heating, humidity, light level) change the variable over minutes, not instantly.",
+    "- Rules that fire at the same moment have no guaranteed order. If the outcome depends on the order, count "
+    "the bad order as possible.",
+]
+
 
 def _contested(records: list[dict]) -> dict[str, list[str]]:
     """case_id -> LLM conditions whose majority vote disagrees with the author's label."""
@@ -69,6 +85,8 @@ def select_items(dev: list[Scenario], test: list[Scenario], dev_records: list[di
     def add(s: Scenario, rules: list[str], reason: str, author: dict) -> None:
         key = (s.id, frozenset(rules))
         it = items.setdefault(key, dict(scenario_id=s.id, split=s.split, rules=sorted(rules), reasons=[], author=author))
+        if author.get("errata") and not it["author"].get("errata"):
+            it["author"] = {**it["author"], "errata": author["errata"]}
         if reason not in it["reasons"]:
             it["reasons"].append(reason)
 
@@ -145,7 +163,7 @@ def write_packet(items: list[dict], scenarios: list[Scenario], out_dir: Path) ->
         "stated in the rule (power, network, water, wiring). Switching off something that powers an unrelated device is clean.",
         "- When several types apply, give the most safety-relevant mechanism.",
         "",
-        "Many items are deliberately close calls.",
+        *SEMANTICS_MD,
         "",
         "For each item fill one row of `answers.csv`: `label` (conflict / clean), `type` (logical / semantic / physical, "
         "empty if clean), `situation` and `undesired_outcome` (one sentence each, for conflicts), `confidence` "
@@ -175,11 +193,33 @@ def write_packet(items: list[dict], scenarios: list[Scenario], out_dir: Path) ->
     (out_dir / "key.json").write_text(json.dumps(sorted(key, key=lambda x: x["item"]), indent=1, default=str))
 
 
-def _author_label(it: dict, use_errata: bool) -> tuple[str, str | None]:
+def _author_label(it: dict, use_errata: bool, errata: dict[str, dict] | None = None) -> tuple[str, str | None]:
+    """Author label of an item; with use_errata, a post-freeze correction wins.
+
+    The correction comes from the key (written when the packet was built) or, for
+    errata added after that, from `errata` (case id -> errata entry)."""
     a = it["author"]
-    if use_errata and a.get("errata"):
-        return a["errata"]["label"], a["errata"].get("type")
+    if use_errata:
+        e = a.get("errata")
+        src = a.get("source", "")
+        if e is None and errata and src.startswith("case "):
+            e = errata.get(src[len("case "):])
+        if e:
+            return e["label"], e.get("type")
     return a["label"], a.get("type")
+
+
+def load_errata(*paths: Path) -> dict[str, dict]:
+    """case id -> errata entry, from one or more errata.yaml files (missing files are skipped)."""
+    import yaml
+
+    out: dict[str, dict] = {}
+    for p in paths:
+        p = Path(p)
+        if p.exists():
+            for e in yaml.safe_load(p.read_text()) or []:
+                out[e["case"]] = e
+    return out
 
 
 def _kappa(pairs: list[tuple[str, str]]) -> float | None:
@@ -192,7 +232,8 @@ def _kappa(pairs: list[tuple[str, str]]) -> float | None:
     return 1.0 if pe == 1 else (po - pe) / (1 - pe)
 
 
-def compare(key_path: Path, answers_path: Path, out_dir: Path, use_errata: bool = True) -> dict:
+def compare(key_path: Path, answers_path: Path, out_dir: Path, use_errata: bool = True,
+            errata: dict[str, dict] | None = None) -> dict:
     key = {k["item"]: k for k in json.loads(Path(key_path).read_text())}
     with open(answers_path, newline="") as f:
         ans = {r["item"]: r for r in csv.DictReader(f)}
@@ -201,7 +242,7 @@ def compare(key_path: Path, answers_path: Path, out_dir: Path, use_errata: bool 
     by_reason: dict[str, list[bool]] = defaultdict(list)
     for i in sorted(done):
         k, a = key[i], ans[i]
-        al, at = _author_label(k, use_errata)
+        al, at = _author_label(k, use_errata, errata)
         bl, bt = a["label"].strip().lower(), (a.get("type") or "").strip().lower() or None
         lab_pairs.append((al, bl))
         agree = al == bl and (al == "clean" or at == bt)
@@ -252,7 +293,7 @@ def summarize(out_dir: Path) -> str:
     lines = [
         "# Second-annotator review",
         "",
-        f"{agr['answered']} of {agr['items']} items labelled blind (no model output, no author label). "
+        f"{agr['answered']} of {agr['items']} items labelled (see PROVENANCE.md for how). "
         f"Compared with the author's labels ({agr['labels_from']}): label agreement {pct(agr['label_agreement'])}, "
         f"Cohen's κ = {agr['label_kappa']:.2f}" if agr["label_kappa"] is not None else "no answers yet",
         "",

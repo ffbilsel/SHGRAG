@@ -1,0 +1,15 @@
+# Other labelled conflicts in the homes of the repair benchmark, used only by
+# `repair-stress` (never by the repair loop or the LLM). A repair of one case
+# can fix or break another conflict of the same home; the stress report lists
+# both (expert review, 2026-12-02: the s05_c1 repair "home_mode == home" also
+# fixes s05_c2). Same run format as repair_cases.yaml; hazard runs only.
+
+- case: s05_c2
+  base_init: {plug_office.power: "on", router.power: "on"}
+  hazard:
+    - name: away mode after 00:30, doorbell notifications lost
+      start: "23:00"
+      minutes: 120
+      init: {home_mode: home, doorbell.notifications: "off"}
+      events: [{at: "23:30", set: {home_mode: away}}]
+      ever: [{ref: doorbell.notifications, value: "off"}, {ref: home_mode, value: away}, {ref: plug_office.power, value: "off"}]
