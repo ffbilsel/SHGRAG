@@ -33,3 +33,5 @@ tmp/
 docs/chatgpt_conversation_summary.md
 # personal todo list
 TODO.md
+shgrag.egg-info/
+uv.lock

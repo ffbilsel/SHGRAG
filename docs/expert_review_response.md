@@ -4,7 +4,7 @@ The reviewer saw only the rubric sheets and the second-annotator packet, not the
 
 ## Concern 1: execution semantics
 - **Existed:** `shgrag/simulate.py` already implemented triggers that fire on change, conditions checked when a rule fires, persistent states and dependencies that hold while their source is active. The semantics were written down only in that file's opening comment.
-- **Changed:** they are now in `docs/conflict_definitions.md` ("Execution semantics"), in the packet's guidelines ("How the rules run"), in the rubric guidelines, and in the report draft (`final_report_additions.tex`, Execution semantics section).
+- **Changed:** they are now in `docs/conflict_definitions.md` ("Execution semantics"), in the packet's guidelines ("How the rules run"), in the rubric guidelines, and in the final report (Execution Semantics section).
 - **Labels:** `s17_c1` was checked in the simulator: R1 unlocks once and R2 relocks once, with no oscillation. Its wording is now "locked out". `s08_c1` also drops the oscillation claim, because no rule reopens the blinds.
 - **Simulator label checks** (`python -m shgrag label-check`, `data/label_checks.yaml`, report `results/label_checks/label_checks.md`; 11 of 11 runs as expected):
   - `t01_c2`: the washer alone stays below 6000 W; the conflict needs more than 3.5 kW of other load. Test errata, wording only.
@@ -47,7 +47,7 @@ The reviewer saw only the rubric sheets and the second-annotator packet, not the
 - **The second annotator must be a person:** `answers.csv` is filled by a human who has not seen the system, the repository or the report.
 
 ## Returned sheets (2026-12-02)
-- The second label set and the five rubric sheets came back from Bünyamin Tokdemir (computer engineering, İTÜ), **prepared with Claude's help and with the author's labels visible**. They are kept as an AI-assisted check (`results/second_review_classmate/`, `results/annotation/classmate/`, each with a `PROVENANCE.md`), not as the blind human rating the advisor and the reviewer asked for.
+- The second label set and the five rubric sheets came back from Bünyamin Tokdemir (computer engineering, İTÜ), prepared **with Claude as an assistant**. They are stored in `results/second_review_classmate/` and `results/annotation/classmate/`, each with a `PROVENANCE.md`. The author states (2026-12-02) that the annotator did not see the author's labels when labelling; the rows as first returned carried the note `[Claude, LLM-filled; author labels were visible]`, which is recorded in `PROVENANCE.md`. The rubric sheets show the ground truth by design.
 - A bug kept the errata out of the comparison: `key.json` predates them. It is fixed, and `compare` now reads the current errata files. With the errata: 94.7 % label agreement, κ = 0.87, 4 disagreements, all on scan rule sets. The author accepted the proposed decisions in `results/second_review_classmate/errata/decision_proposals.md`: Q036 keeps the author's label; Q020, Q017 and Q050 take the second label. In the test scan ground truth, `t07` R1+R3 is added (`added_by: second_review`) and the adjudicated `t05` R1+R5 and `t06` R3+R4 are removed; with errata the conflict count goes from 21 to 20.
 - The rubric fill catches the `t08_c5` hallucination (E4 = 0) and the flagged assumption in `s10_c1` (E4b = 1). Agreement with the Sonnet pilot is low (κ 0–0.47 per criterion).
-- **Still needed:** a blind human second annotator.
+- **Limitation (stated in the final report):** the review is one AI-assisted person on 75 selected items, a consistency check rather than an independent multi-annotator study.

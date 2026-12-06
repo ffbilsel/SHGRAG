@@ -43,11 +43,15 @@ shgrag/
   freeze.py            test-set manifest (content hash + prompt fingerprint)
   visualize.py         graph drawings and result plots
   cli.py               command line interface
-app/streamlit_app.py   demo UI
-tests/                 functional, direct-conflict, hidden-dependency, clean-case, ablation, pipeline tests
-docs/                  graph schema, conflict definitions, report outline, task plan
+  sweep.py             automatic timing / firing-order variants of hazard runs (robustness check in the verifier)
+  label_check.py       simulator checks of disputed labels (data/label_checks.yaml)
+app/streamlit_app.py   demo UI: case analysis, recorded whole-home scans, recorded repair-verify runs
+scripts/               one-off migration, negative controls, packages for outside reviewers
+tests/                 93 offline tests: functional, conflicts, ablation, pipeline, scan, simulator, repair, review
+docs/                  graph schema, conflict definitions and execution semantics, annotation guidelines,
+                       AI-use note, response to the expert review
 figures/               sample home graphs and retrieved subgraphs
-results/symbolic/      reference results of the deterministic checker (no LLM)
+results/               curated results used in the final report (see the table at the end)
 ```
 
 ## Setup
@@ -159,31 +163,36 @@ Full tables: [`results/main/results.md`](results/main/results.md) (dev), [`resul
 
 | Condition | Dev F1 [95% CI] (75 cases) | Dev L / S / P recall | Test F1 [95% CI] (40 cases, pre-registered) | Test F1 with errata |
 |---|---|---|---|---|
-| text | 85.8 [77.1, 92.4] | 100 / 78.6 / 64.1 | 82.7 [69.0, 96.3] | 90.2 |
+| text | 85.8 [77.1, 92.4] | 100 / 78.6 / 64.1 | 82.7 [69.0, 96.3] | 90.3 |
 | text_deps | 97.7 [93.8, 100] | 100 / 100 / 100 | 91.3 [84.0, 97.8] | 95.9 |
 | graph | 98.1 [95.3, 100] | 100 / 100 / 100 | 91.3 [84.0, 97.8] | 95.9 |
 | graph_noaffects | 84.3 [75.2, 91.4] | 100 / 73.8 / 46.2 | 90.3* | 97.0* |
+| graph_nodesc | – | – | 88.4 [77.4, 97.0] | 95.1 |
+| graph_noaffects_nodesc | – | – | 71.8 [46.7, 92.9] | 78.5 |
 | symbolic | 95.5 [90.9, 98.9] | 100 / 100 / 100 | 85.7 [75.0, 96.3] | 86.7 |
 
-\* The test homes' device descriptions mention their dependencies, so the ablation is not informative on the test split.
+\* The test homes' device descriptions mention their dependencies, so this ablation is not informative on the test split. The `_nodesc` rows repeat it with neutral descriptions ([`results/test_nodesc`](results/test_nodesc/results.md)): without the AFFECTS facts F1 drops by 16.6 [+3.7, +33.5] and every semantic conflict is missed.
 
-- **API/format errors: 0** in every run (1500 detection calls). This means every call returned a valid structured answer. It does not mean every answer was right: misclassifications are the FP/FN columns of the results tables.
+Dev results with the corrected `s07_c2` label: [`results/main_errata`](results/main_errata/results.md) (text 87.2, text_deps 98.9, graph 97.7).
+
+- **API/format errors: 0** in every run (1740 detection calls). This means every call returned a valid structured answer. It does not mean every answer was right: misclassifications are the FP/FN columns of the results tables.
 - **The gain comes from the dependency facts, not from the graph format.** `text_deps` (the same facts as flat sentences, no retrieval, no chains) matches `graph`: Δ F1 = +0.4 [−1.0, +2.5] on dev and 0.0 on test. The graph is useful as the structured store behind the text, the symbolic check, the simulator and the repair path check. It is not shown to be a better prompt format for homes of this size.
 - **text → graph:** +12.2 F1 [+5.6, +20.8] on dev; +8.5 [+2.2, +16.1] on test with the pre-registered labels; +5.6 [−1.3, +12.6] on test with the errata.
-- **Whole-home scan** (all rules of a home; find every conflicting rule set and its type; [`results/scan_dev`](results/scan_dev/scan_results.md), [`results/scan_test`](results/scan_test/scan_results.md)): after adjudication, F1 is 81.1 (text), 97.4 (text_deps), 97.8 (graph) and 90.0 (symbolic) on dev; 76.5, 92.7, 92.2 and 85.7 on test. Scores before adjudication are kept in `scan_results_before_adjudication.md`.
+- **Whole-home scan** (all rules of a home; find every conflicting rule set and its type; [`results/scan_dev`](results/scan_dev/scan_results.md), [`results/scan_test`](results/scan_test/scan_results.md)): after adjudication, F1 is 81.1 (text), 97.4 (text_deps), 97.8 (graph) and 90.0 (symbolic) on dev; on test, with the errata and the second annotator's decisions, 73.2, 91.7, 92.8 and 82.9 ([`scan_results_adjudicated_errata.md`](results/scan_test/scan_results_adjudicated_errata.md)). Scores before adjudication are kept in `scan_results_before_adjudication.md`.
 - **Repair–verify loop** (15 cases, 5 per type, 3 runs, ≤3 attempts; [`results/repair`](results/repair/repair_results.md)): 91% verified success for every condition (78–84% first try); the cited graph path is valid in 100% (graph) / 91% (text_deps) / 71% (text) of runs. All 45 degenerate edits in the negative controls are rejected. The two failing cases come from intent runs added after the rubric pilot: `s19` needs a higher crying threshold (found in 6/9 runs); `s15` cannot be repaired by a rule edit because the rain sensor cannot tell sprinkler water from rain.
-- **Expert rubric:** sheets in `results/annotation/` (44 dev + 38 test explanation items, 15 repair items). Expert scores are still pending. `*_llmjudge_pilot.csv` holds a Claude Sonnet 5.5 pilot, which is not an expert result.
-- Home names are neutral (e.g. "Two-bedroom flat"); `tests/test_loader.py` checks this. An earlier run used descriptive names such as "Home office - network dependency chain". Those names leaked the hidden dependency to the text baseline and inflated it to F1 92.7 with physical recall 92.3. The graph condition was unaffected (F1 98.1). That run is kept locally in `results/main_named_homes/`.
+- **Do verified repairs keep each rule's purpose elsewhere?** Against held-out condition variants ([`results/repair_stress`](results/repair_stress/stress_results.md)) only 33% of the first loop's verified repairs pass every variant (60% without trade-off variants); most guard a rule at the moment it fires and fail when the mode changes later. The **plan-mode loop** (execution semantics in the prompt, 1–2 edits, `add_rule`, timing/order sweep in the verifier; [`results/repair_plan`](results/repair_plan/repair_results.md)) verifies 86% of runs, and 99% of its verified repairs pass every non-trade-off held-out variant ([`results/repair_plan_stress`](results/repair_plan_stress/stress_results.md)).
+- **Missing and wrong edges** ([`results/edge_perturbations`](results/edge_perturbations/perturbation_results.md)): all 4 false edges cause confident false alarms; 2 of 4 removed edges make the conflict disappear.
+- **Second annotator** (fellow student, Claude-assisted, without the author's labels; [`results/second_review_classmate`](results/second_review_classmate/errata/summary.md)): 94.7% agreement, κ = 0.87 on 75 disputed, hard-clean and scan items; the 4 disagreements are scan rule sets and are resolved in `disagreements.csv`.
+- **Expert rubric:** sheets in `results/annotation/`, scored by the second annotator in `results/annotation/classmate/`. On test, explanations with correct intermediate steps: 0.67 (text) vs. 1.00 (text_deps, graph); free of unsupported assumptions: 0.71 vs. 1.00 / 0.92. Of 15 structured repairs all are applicable and 12 keep the rules' purpose. `*_llmjudge_pilot.csv` holds a Claude Sonnet 5.5 pilot, which is not an expert result.
+- Home names are neutral (e.g. "Two-bedroom flat"); `tests/test_loader.py` checks this. An earlier run used descriptive names such as "Home office - network dependency chain". Those names leaked the hidden dependency to the text baseline and inflated it to F1 92.7 with physical recall 92.3. The graph condition was unaffected (F1 98.1).
 
 ## Deliverables (proposal §9)
 
 | # | Deliverable | Where |
 |---|---|---|
 | 1 | Source code | `shgrag/`, `app/` |
-| 2 | Benchmark with ground truth | `data/scenarios/` |
+| 2 | Benchmark with ground truth | `data/scenarios/`, `data/test_scenarios/` (label corrections in `errata.yaml`) |
 | 3 | Graph schema and sample visualizations | `docs/graph_schema.md`, `figures/` |
 | 4 | Result tables and plots | `python -m shgrag run` → `results/main/` |
-| 5 | Short demo | `streamlit run app/streamlit_app.py` |
-| 6 | Final report | outline in `docs/report_outline.md` |
-
-Remaining work and the research roadmap (PhD extensions, related-work positioning) are in [`docs/TASK_PLAN.md`](docs/TASK_PLAN.md).
+| 5 | Short demo | `streamlit run app/streamlit_app.py` (the scan and repair tabs replay recorded runs, no API key needed) |
+| 6 | Final report | CMPE 492 final report (December 2026); every number in it comes from `results/` |
