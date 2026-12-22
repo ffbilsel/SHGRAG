@@ -196,4 +196,3 @@ Dev results with the corrected `s07_c2` label: [`results/main_errata`](results/m
 | 4 | Result tables and plots | `python -m shgrag run` → `results/main/` |
 | 5 | Short demo | `streamlit run app/streamlit_app.py` (the scan and repair tabs replay recorded runs, no API key needed) |
 | 6 | Final report | CMPE 492 final report (December 2026); every number in it comes from `results/` |
-| 7 | Demo video | https://drive.google.com/file/d/1m_GpIzc3aA-IH8t-vO8q-CxhbpbDrYFh/view?usp=sharing
